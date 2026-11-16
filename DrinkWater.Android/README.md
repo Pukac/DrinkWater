@@ -22,7 +22,7 @@ Spodna lista prepina styri samostatne stranky. **Dnes** obsahuje iba aktualny
 zaznamenany objem, ciel, dalsiu pripomienku a rychly zapis. **Historia** obsahuje
 statistiky a vstup do podrobnych prehladov. **Profil** obsahuje volitelny dotaznik
 a jeho vysledok. **Viac** obsahuje manualny ciel, upozornenia, vlastne pripomienky,
-zalohy a otvorenie systemovych nastaveni. Lista zostava dostupna pri posuvani
+zalohy, navod a otvorenie systemovych nastaveni. Lista zostava dostupna pri posuvani
 obsahu. Prepinanie stranok samo neuklada rozpracovany dotaznik; jeho polia
 zostavaju vyplnene pri prepinani, az kym neopustis alebo znovu neotvoris aktivitu.
 Nova sekcia sa otvori od zaciatku. Po obnove aktivity sa zachova vybrana sekcia.
@@ -43,6 +43,15 @@ Pri velkom pisme na uzkom telefone sa navigacia rozlozi do dvoch riadkov.
    prehlady zaznamenaneho objemu; chybajuci zaznam nie je dokazom, ze si nepil.
 5. Pred vymazanim dat alebo vymenou telefonu otvor vo **Viac** "Export a zaloha historie"
    a vytvor JSON zalohu. CSV je prehlad historie, nie format na obnovu.
+
+### Navod priamo v aplikacii
+
+Vo **Viac** otvor **Navod na pouzivanie**. Sest rozbalovacich tem vysvetluje
+zaciatok, denny zapis a historiu, volitelny profil, pripomienky, zalohu a riesenie
+problemov. Tuknutim na nazov temu rozbalis alebo zbalíš; spat sa vratis tlacidlom
+v telefone alebo tlacidlom na konci navodu. Pri otoceni obrazovky sa otvorene
+temy zachovaju. Navod nic nenastavuje ani nemeni tvoje data. Text je dostupny
+aj bez internetoveho pripojenia a opisuje nativnu aplikaciu; PWA ma vlastne data.
 
 Podrobne [pravidla pripomienok](REMINDERS.md) a [aktualna architektura](../docs/ARCHITECTURE.md)
 opisujú implementovane spravanie a jeho obmedzenia. Build uvedeny nizsie

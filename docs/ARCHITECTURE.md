@@ -13,6 +13,7 @@ flowchart TB
     User[User]
     subgraph AndroidApp[Native Android application]
         Main[MainActivity - Today / History / Profile / More]
+        Guide[GuideActivity - offline usage guide]
         Views[InsightsActivity and CustomRemindersActivity]
         Domain[AppState and HydrationCalculator]
         Plans[DaytimeReminderPlan / EveningReminderPlan / CustomReminderPlan]
@@ -23,6 +24,7 @@ flowchart TB
         Receivers[ReminderReceiver / CustomReminderReceiver / RestoreRemindersReceiver]
         Backup[BackupActivity / BackupFile / WaterBackup]
         Main --> Domain
+        Main --> Guide
         Main --> Store
         Main --> Recovery
         Main --> Scheduler

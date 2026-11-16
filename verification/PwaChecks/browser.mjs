@@ -80,11 +80,15 @@ try {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // Longer words and different system fonts must also fit on an especially narrow viewport.
+  await page.setViewportSize({ width: 280, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.locator(".water-btn").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s");
   const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   assert.deepEqual(accessibility.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), []);
-  console.log("PASS: keyboard skip link, field errors, progress/status semantics, 320px enlarged text, reduced motion and automated axe scan");
+  console.log("PASS: keyboard skip link, field errors, progress/status semantics, 280/320px enlarged text, reduced motion and automated axe scan");
   assert.deepEqual(errors, []);
   console.log("PASS: questionnaire/stored markup stays text; no script execution or page errors");
   await context.close();

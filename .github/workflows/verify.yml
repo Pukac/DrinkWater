@@ -86,7 +86,7 @@ jobs:
           distribution: microsoft
           java-version: '21.0.8'
       - name: Install recorded Android workload manifests and packs
-        run: dotnet workload install android --from-rollback-file eng/android-workload.json --skip-manifest-update
+        run: dotnet workload install android --from-rollback-file eng/android-workload.json
       - name: Install Android SDK dependencies
         run: >-
           dotnet build DrinkWater.Android/DrinkWater.Android.csproj -t:InstallAndroidDependencies

@@ -100,7 +100,7 @@ compatible manifest inventory observed on Jan's VS 2026 installation, including 
 Mono toolchain. On a fresh CLI/CI installation, install only the Android workload:
 
 ```powershell
-dotnet workload install android --from-rollback-file eng/android-workload.json --skip-manifest-update
+dotnet workload install android --from-rollback-file eng/android-workload.json
 ```
 
 The rollback file also lists Apple/MAUI manifests to retain the captured version
@@ -265,7 +265,7 @@ installation prompts, screen-reader use and other engines still need device chec
 The PWA provides a keyboard skip link, visible focus outlines, an ARIA progress bar,
 action/storage status regions and associated inline errors. An invalid manual range
 keeps the saved plan and focuses the marked field. Layout checks include 320 CSS
-pixels with text enlarged to 200%; reduced-motion preference disables transitions.
+and 280 pixels with text enlarged to 200%; reduced-motion preference disables transitions.
 The browser suite also runs an automated axe scan for its configured WCAG A/AA
 rules. The scan covers the tested page states, not every browser or assistive tool.
 

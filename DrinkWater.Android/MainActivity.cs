@@ -79,6 +79,7 @@ public class MainActivity : Activity
         BindViews();
         CreateNotificationChannel();
         WireEvents();
+        FindViewById<Button>(Resource.Id.openGuideButton)!.Click += (_, _) => StartActivity(typeof(GuideActivity));
         FindViewById<Button>(Resource.Id.openBackupButton)!.Click += (_, _) => StartActivity(typeof(BackupActivity));
         FindViewById<Button>(Resource.Id.openCustomRemindersButton)!.Click += (_, _) => StartActivity(typeof(CustomRemindersActivity));
         FindViewById<Button>(Resource.Id.notificationSettingsButton)!.Click += (_, _) =>

@@ -85,6 +85,10 @@ p {
   margin-top: 0;
 }
 
+h2 {
+  overflow-wrap: anywhere;
+}
+
 h1 {
   overflow-wrap: anywhere;
   margin-bottom: 12px;
