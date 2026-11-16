@@ -12,7 +12,7 @@ public static class ReminderScheduler
          context.CheckSelfPermission("android.permission.POST_NOTIFICATIONS") == Permission.Granted) &&
         ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.AreNotificationsEnabled() == true;
 
-    public static void Refresh(Context context, AppState state)
+    public static void Refresh(Context context, AppState state, bool preservePending = true)
     {
         var alarms = (AlarmManager?)context.GetSystemService(Context.AlarmService);
         if (alarms is null) return;
@@ -64,23 +64,19 @@ public static class ReminderScheduler
             Schedule(context, alarms, state.NextReminderUtc);
             return;
         }
-        var start = TimeSpan.TryParse(state.StartTime, out var s) ? s : TimeSpan.FromHours(8);
-        var end = TimeSpan.TryParse(state.EndTime, out var e) ? e : TimeSpan.FromHours(20);
-        if (start < TimeSpan.Zero || end >= TimeSpan.FromDays(1) || end <= start)
+        var next = DaytimeReminderPlan.Next(DateTimeOffset.Now, state.StartTime, state.EndTime,
+            state.RemindersPerDay, state.ConsumedMl >= state.GoalMl, previousReminderUtc, preservePending);
+        if (!next.HasValue)
         {
             state.ActiveReminderSummary = "Nastav koniec rezimu neskor ako zaciatok v rovnakom dni.";
             return;
         }
-        var next = now.AddMinutes(Math.Max(45, (end - start).TotalMinutes / Math.Clamp(state.RemindersPerDay, 1, 16)));
-        if (now < now.Date.Add(start)) next = now.Date.Add(start);
-        if (state.ConsumedMl >= state.GoalMl || next > now.Date.Add(end))
-        {
-            next = now.Date.AddDays(1).Add(start);
+        if (state.ConsumedMl >= state.GoalMl)
             ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
-        }
-        state.NextReminderUtc = new DateTimeOffset(next).ToUnixTimeMilliseconds();
-        state.ActiveReminderSchedule = [next.ToString("HH:mm")];
-        state.ActiveReminderSummary = $"Dalsia kontrola {next:dd.MM HH:mm}. Po zapise vody sa odlozi; po splneni ciela az na dalsi den. Android moze cas posunut.";
+        var localNext = next.Value.LocalDateTime;
+        state.NextReminderUtc = next.Value.ToUnixTimeMilliseconds();
+        state.ActiveReminderSchedule = [localNext.ToString("HH:mm")];
+        state.ActiveReminderSummary = $"Dalsia kontrola {localNext:dd.MM HH:mm}. Po zapise vody sa odlozi; po splneni ciela az na dalsi den. Android moze cas posunut.";
         Schedule(context, alarms, state.NextReminderUtc);
     }
 
@@ -102,10 +98,19 @@ public class RestoreRemindersReceiver : BroadcastReceiver
     {
         if (context is null) return;
         var prefs = context.GetSharedPreferences(ReminderScheduler.Preferences, FileCreationMode.Private)!;
-        var state = AppStateStorage.Load(prefs);
-        state.ResetForToday();
-        ReminderScheduler.Refresh(context, state);
-        AppStateStorage.Save(prefs, state);
+        try
+        {
+            AppStateStorage.Update(prefs, state =>
+            {
+                state.ResetForToday();
+                ReminderScheduler.Refresh(context, state, preservePending:
+                    intent?.Action != Intent.ActionTimeChanged && intent?.Action != Intent.ActionTimezoneChanged);
+            });
+        }
+        catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
+        {
+            global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo obnovit: " + ex.GetType().Name);
+        }
         CustomReminderScheduler.TryRefresh(context, preservePending: false);
     }
 }

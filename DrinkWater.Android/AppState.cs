@@ -1,10 +1,10 @@
-using Android.Content;
-using System.Text.Json;
+using System.Globalization;
 
 namespace DrinkWater.Android;
 
 public sealed class AppState
 {
+    public const int CurrentRecommendationTextVersion = 1;
     public string LastTrackedDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd");
     public int ConsumedMl { get; set; }
     public bool RemindersEnabled { get; set; }
@@ -33,8 +33,9 @@ public sealed class AppState
     public bool HasFluidRestriction { get; set; }
     public string BodySignal { get; set; } = "balanced";
     public string Dosha { get; set; } = "mixed";
-    public int RecommendedGoalMl { get; set; } = 2200;
-    public int RecommendedRemindersPerDay { get; set; } = 8;
+    public int RecommendationTextVersion { get; set; }
+    public int RecommendedGoalMl { get; set; }
+    public int RecommendedRemindersPerDay { get; set; }
     public string ElementProfile { get; set; } = string.Empty;
     public string RecommendationNotes { get; set; } = string.Empty;
     public string RecommendationBreakdown { get; set; } = string.Empty;
@@ -44,49 +45,48 @@ public sealed class AppState
     public string ActiveReminderSummary { get; set; } = string.Empty;
     public List<DailyHydrationRecord> History { get; set; } = [];
 
-    public static AppState CreateDefault()
+    public static AppState CreateDefault(DateTime? localNow = null)
     {
-        var state = new AppState();
+        var state = new AppState { RecommendationTextVersion = CurrentRecommendationTextVersion };
         state.Schedule = HydrationCalculator.BuildSchedule(state.StartTime, state.EndTime, state.RemindersPerDay);
-        state.SyncTodayRecord(resetConsumed: true);
+        state.SyncTodayRecord(resetConsumed: true, localNow: localNow);
         return state;
     }
 
-    public void ResetForToday(bool forceReset = false)
-    {
-        var today = DateTime.Today.ToString("yyyy-MM-dd");
-        if (forceReset || !string.Equals(LastTrackedDate, today, StringComparison.Ordinal))
-        {
-            LastTrackedDate = today;
-            ConsumedMl = 0;
-            ActiveReminderSchedule = [];
-            ActiveReminderSummary = string.Empty;
-        }
+    public void ResetForToday(bool forceReset = false, DateTime? localNow = null) =>
+        SyncTodayRecord(resetConsumed: forceReset, localNow: localNow);
 
-        SyncTodayRecord(resetConsumed: forceReset);
-    }
-
-    public void AddConsumed(int amountMl)
+    public void AddConsumed(int amountMl, DateTime? localNow = null)
     {
-        ResetForToday();
+        // Use one local instant for the day transition and the event timestamp.
+        var now = localNow ?? DateTime.Now;
+        ResetForToday(localNow: now);
         ConsumedMl += amountMl;
-        SyncTodayRecord();
+        SyncTodayRecord(localNow: now);
 
         var today = LastTrackedDate;
         var record = History.FirstOrDefault(item => item.Date == today);
         record?.Events.Add(new HydrationEvent
         {
-            Time = DateTime.Now.ToString("HH:mm"),
+            Time = now.ToString("HH:mm", CultureInfo.InvariantCulture),
             AmountMl = amountMl
         });
     }
 
-    public void SyncTodayRecord(bool resetConsumed = false)
+    public void SyncTodayRecord(bool resetConsumed = false, DateTime? localNow = null)
     {
-        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        var today = (localNow ?? DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var record = History.FirstOrDefault(item => item.Date == today);
+        var dayChanged = !string.Equals(LastTrackedDate, today, StringComparison.Ordinal);
+        if (dayChanged || resetConsumed)
+        {
+            // A clock/time-zone change can revisit a day that already has drinks.
+            ConsumedMl = resetConsumed ? 0 : record?.ConsumedMl ?? 0;
+            ActiveReminderSchedule = [];
+            ActiveReminderSummary = string.Empty;
+        }
         LastTrackedDate = today;
 
-        var record = History.FirstOrDefault(item => item.Date == today);
         if (record is null)
         {
             record = new DailyHydrationRecord
@@ -107,20 +107,69 @@ public sealed class AppState
                 record.Events = [];
             }
 
-            record.GoalMl = GoalMl;
             record.ConsumedMl = ConsumedMl;
         }
 
         History = History
+            .Where(item => item.Date != today)
             .OrderByDescending(item => item.Date)
-            .Take(120)
+            .Take(119)
+            .Append(record)
             .OrderBy(item => item.Date)
             .ToList();
     }
 
-    public HydrationStats CalculateStats(int days)
+    public void ApplyManualPlan(ManualPlan plan, DateTime? localNow = null)
     {
-        var today = DateTime.Today;
+        // Reject the entire edit before changing even the active day.
+        plan.Validate();
+        SyncTodayRecord(localNow: localNow);
+        GoalMl = plan.GoalMl;
+        RemindersPerDay = plan.RemindersPerDay;
+        StartTime = plan.StartTime;
+        EndTime = plan.EndTime;
+        Schedule = HydrationCalculator.BuildSchedule(StartTime, EndTime, RemindersPerDay);
+        NextReminderUtc = 0;
+        History.First(item => item.Date == LastTrackedDate).GoalMl = GoalMl;
+        ActiveReminderSchedule = [];
+        ActiveReminderSummary = string.Empty;
+    }
+
+    public HydrationRecommendation UpdateRecommendation(DateTime? localNow = null)
+    {
+        var now = localNow ?? DateTime.Now;
+        var recommendation = HydrationCalculator.Generate(this, now);
+        if (recommendation.PlanCalculated)
+            ApplyManualPlan(new ManualPlan(recommendation.GoalMl, recommendation.RemindersPerDay, "07:30", "20:30"), now);
+        RecommendedGoalMl = recommendation.GoalMl;
+        RecommendedRemindersPerDay = recommendation.RemindersPerDay;
+        ElementProfile = recommendation.ElementProfile;
+        RecommendationNotes = recommendation.Notes;
+        RecommendationBreakdown = recommendation.Breakdown;
+        SafetyMessage = recommendation.SafetyMessage;
+        RecommendationTextVersion = CurrentRecommendationTextVersion;
+        return recommendation;
+    }
+
+    public void DiscardOutdatedRecommendation()
+    {
+        if (RecommendationTextVersion == CurrentRecommendationTextVersion) return;
+        var hadText = !string.IsNullOrWhiteSpace(RecommendationNotes) || !string.IsNullOrWhiteSpace(SafetyMessage) ||
+            !string.IsNullOrWhiteSpace(RecommendationBreakdown) || !string.IsNullOrWhiteSpace(ElementProfile);
+        RecommendedGoalMl = 0;
+        RecommendedRemindersPerDay = 0;
+        ElementProfile = string.Empty;
+        RecommendationNotes = hadText
+            ? "Texty zo starsieho odhadu boli odstranene. Ich odstranenie nemeni ulozeny ciel, casovy plan ani historiu a nepocita novy odhad."
+            : string.Empty;
+        RecommendationBreakdown = string.Empty;
+        SafetyMessage = "Ulozeny ciel nie je novym odporucanim ani potvrdenim vhodnosti. Pri zdravotnom obmedzeni pouzi manualny ciel dohodnuty s lekarom.";
+        RecommendationTextVersion = CurrentRecommendationTextVersion;
+    }
+
+    public HydrationStats CalculateStats(int days, DateTime? localNow = null)
+    {
+        var today = (localNow ?? DateTime.Now).Date;
         var startDate = today.AddDays(-(days - 1));
 
         var relevant = History
@@ -133,7 +182,7 @@ public sealed class AppState
         var activeDays = relevant.Count(item => item.ConsumedMl > 0);
         var goalHitDays = relevant.Count(item => item.GoalMl > 0 && item.ConsumedMl >= item.GoalMl);
         var consistencyPercent = days > 0 ? (int)Math.Round(goalHitDays * 100d / days) : 0;
-        var streak = CalculateCurrentStreak();
+        var streak = CalculateCurrentStreak(today);
         var trend = CalculateTrend(relevant);
         var segments = CalculateSegments(relevant);
         var chartPoints = Enumerable.Range(0, days).Select(offset =>
@@ -146,10 +195,11 @@ public sealed class AppState
         return new HydrationStats(days, totalConsumed, averagePerDay, activeDays, goalHitDays, consistencyPercent, streak, trend, segments, chartPoints, relevant);
     }
 
-    public InsightSummary GenerateInsights()
+    public InsightSummary GenerateInsights(DateTime? localNow = null)
     {
-        var stats7 = CalculateStats(7);
-        var stats30 = CalculateStats(30);
+        var now = localNow ?? DateTime.Now;
+        var stats7 = CalculateStats(7, now);
+        var stats30 = CalculateStats(30, now);
         var recommendation = BuildSmartRecommendation(stats30);
         return new InsightSummary(stats7, stats30, recommendation);
     }
@@ -189,7 +239,7 @@ public sealed class AppState
         return new AdaptiveReminderPlan(items, summary);
     }
 
-    private int CalculateCurrentStreak()
+    private int CalculateCurrentStreak(DateTime today)
     {
         var ordered = History
             .Where(item => item.GoalMl > 0)
@@ -197,7 +247,7 @@ public sealed class AppState
             .ToList();
 
         var streak = 0;
-        var currentDate = DateTime.Today;
+        var currentDate = today;
         var todayRecord = ordered.FirstOrDefault(item => item.Date == currentDate.ToString("yyyy-MM-dd"));
         if (todayRecord is null || todayRecord.ConsumedMl < todayRecord.GoalMl)
         {
@@ -309,20 +359,20 @@ public sealed class AppState
 
         if (stats.CurrentStreak == 0 && stats.ConsistencyPercent < 30)
         {
-            return $"Najcastejsie nepijes {weakestWindow}. Skus presunut prvu alebo dalsiu pripomienku prave do tohto okna a ciel znizit na mensie davky.";
+            return $"Najmenej objemu mas zaznamenaneho {weakestWindow}. Skontroluj uplnost zaznamov a nastavenie pripomienok; chyba zaznamu neznamena, ze si nepil.";
         }
 
         if (stats.TrendMl < -120)
         {
-            return $"Tvoj trend pitia klesa. Najviac priestoru na zlepsenie je {weakestWindow}, kde sa oplati pridat jednu malu davku navyse.";
+            return $"Trend zaznamenaneho objemu klesa. Najmenej mas zaznamenane {weakestWindow}. Zaznamy nemeraju skutocnu hydrataciu.";
         }
 
         if (stats.DayParts.MorningMl < stats.DayParts.NoonMl / 2)
         {
-            return "Rano pijes vyrazne menej ako cez den. Skus vypit prvy pohar vody do 30 minut po zobudeni.";
+            return "Rano mas zaznamenany mensi objem ako cez den. Skontroluj, ci zapisujes vsetky davky; appka nemeria skutocne pitie.";
         }
 
-        return $"Tvoje pitie je relativne stabilne. Najvacsi priestor na dalsie zlepsenie je {weakestWindow}.";
+        return $"Zaznamenane objemy su relativne stabilne. Najmenej mas zaznamenane {weakestWindow}. Nejde o posudenie zdravotneho stavu.";
     }
 
     private static string GetWeakestSegment(DayPartStats stats)
@@ -470,33 +520,3 @@ public sealed record InsightSummary(
 public sealed record ReminderPlanItem(string Time, int DoseMl, string Message);
 
 public sealed record AdaptiveReminderPlan(List<ReminderPlanItem> Items, string Summary);
-
-public static class AppStateStorage
-{
-    private const string StateKey = "app_state_json";
-
-    public static AppState Load(ISharedPreferences preferences)
-    {
-        try
-        {
-            var json = preferences.GetString(StateKey, string.Empty);
-            if (string.IsNullOrWhiteSpace(json))
-            {
-                return AppState.CreateDefault();
-            }
-
-            var state = JsonSerializer.Deserialize<AppState>(json);
-            return state ?? AppState.CreateDefault();
-        }
-        catch
-        {
-            return AppState.CreateDefault();
-        }
-    }
-
-    public static void Save(ISharedPreferences preferences, AppState state)
-    {
-        var json = JsonSerializer.Serialize(state);
-        preferences.Edit()?.PutString(StateKey, json)?.Apply();
-    }
-}

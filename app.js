@@ -1,7 +1,7 @@
 const STORAGE_KEY = "drinkwater-ritual-state";
 
 const defaultState = {
-  lastTrackedDate: new Date().toISOString().slice(0, 10),
+  lastTrackedDate: localDateKey(new Date()),
   consumed: 0,
   goal: 2200,
   remindersPerDay: 8,
@@ -9,13 +9,16 @@ const defaultState = {
   endTime: "20:00",
   recommendation: null,
   schedule: [],
-  notificationPermission: "default",
-  reminderTimerIds: []
+  notificationPermission: "default"
 };
 
 let state = loadState();
 resetDailyStateIfNeeded();
 ensureSchedule();
+let remindersActive = false;
+let timerGeneration = 0;
+const reminderTimers = new Map();
+let calendarContext = contextKey(new Date());
 
 const consumedTodayEl = document.getElementById("consumedToday");
 const goalTodayEl = document.getElementById("goalToday");
@@ -36,20 +39,39 @@ const stopRemindersBtn = document.getElementById("stopReminders");
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   });
 }
 
 manualForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  document.getElementById("manualError").textContent = "";
+  for (const id of ["manualGoal", "manualReminders", "manualStart", "manualEnd"]) {
+    document.getElementById(id).removeAttribute("aria-invalid");
+    document.getElementById(id).removeAttribute("aria-describedby");
+  }
 
-  state.goal = Number(document.getElementById("manualGoal").value || 2200);
-  state.remindersPerDay = Number(document.getElementById("manualReminders").value || 8);
-  state.startTime = document.getElementById("manualStart").value || "08:00";
-  state.endTime = document.getElementById("manualEnd").value || "20:00";
+  const goal = Number(document.getElementById("manualGoal").value);
+  const count = Number(document.getElementById("manualReminders").value);
+  const start = document.getElementById("manualStart").value;
+  const end = document.getElementById("manualEnd").value;
+  if (!validPlan(goal, count, start, end)) {
+    document.getElementById("manualError").textContent = "Zadaj ciel 500 az 5000 ml, 1 az 24 pripomienok a casy HH:mm s koncom neskor v rovnakom dni.";
+    const invalid = document.getElementById(!Number.isInteger(goal) || goal < 500 || goal > 5000
+      ? "manualGoal" : !Number.isInteger(count) || count < 1 || count > 24 ? "manualReminders" : "manualEnd");
+    invalid.setAttribute("aria-invalid", "true");
+    invalid.setAttribute("aria-describedby", "manualError");
+    invalid.focus();
+    return;
+  }
+  state.goal = goal;
+  state.remindersPerDay = count;
+  state.startTime = start;
+  state.endTime = end;
   state.schedule = buildSchedule(state.startTime, state.endTime, state.remindersPerDay);
 
-  saveAndRender();
+  saveAndRender(true);
+  document.getElementById("actionStatus").textContent = "Manualny plan ulozeny.";
 });
 
 quizForm.addEventListener("submit", (event) => {
@@ -80,74 +102,102 @@ quizForm.addEventListener("submit", (event) => {
   document.getElementById("manualStart").value = state.startTime;
   document.getElementById("manualEnd").value = state.endTime;
 
-  saveAndRender();
+  saveAndRender(true);
+  document.getElementById("actionStatus").textContent = "Orientacny odhad pouzity ako novy ciel.";
 });
 
 document.querySelectorAll(".water-btn").forEach((button) => {
   button.addEventListener("click", () => {
+    const now = new Date();
     const amount = Number(button.dataset.amount || 0);
+    resetDailyStateIfNeeded(now);
     state.consumed += amount;
-    saveAndRender();
+    saveAndRender(false, now);
+    document.getElementById("actionStatus").textContent = `Zapisanych ${amount} ml. Dnes spolu ${state.consumed} ml.`;
   });
 });
 
 enableNotificationsBtn.addEventListener("click", async () => {
-  if (!("Notification" in window)) {
-    alert("Tento prehliadac nepodporuje lokalne upozornenia.");
-    return;
+  try {
+    const api = window.Notification;
+    if (typeof api?.requestPermission !== "function") {
+      document.getElementById("actionStatus").textContent = "Systemove upozornenia nie su dostupne. Pripomienky sa zobrazia iba v otvorenej stranke.";
+      return;
+    }
+    const permission = await api.requestPermission();
+    state.notificationPermission = permission;
+    saveAndRender();
+    document.getElementById("actionStatus").textContent = permission === "granted"
+      ? "Upozornenia povolene. Pripomienky spusti pre tuto otvorenu stranku."
+      : "Upozornenia neboli povolene. Pripomienky sa zobrazia iba v otvorenej stranke.";
+  } catch {
+    document.getElementById("actionStatus").textContent = "Povolenie upozorneni sa nepodarilo ziskat. Pripomienky sa zobrazia iba v otvorenej stranke.";
   }
-
-  const permission = await Notification.requestPermission();
-  state.notificationPermission = permission;
-  saveAndRender();
 });
 
 startRemindersBtn.addEventListener("click", () => {
-  clearReminderTimers();
-
-  if (!state.schedule.length) {
-    state.schedule = buildSchedule(state.startTime, state.endTime, state.remindersPerDay);
-  }
-
-  const now = new Date();
-  const timerIds = [];
-
-  state.schedule.forEach((timeLabel) => {
-    const target = createTodayTime(timeLabel);
-    if (target <= now) {
-      return;
-    }
-
-    const timeout = target.getTime() - now.getTime();
-    const id = window.setTimeout(() => {
-      triggerReminder(timeLabel);
-    }, timeout);
-    timerIds.push(id);
-  });
-
-  state.reminderTimerIds = timerIds;
-  saveAndRender();
+  remindersActive = true;
+  saveAndRender(true);
+  document.getElementById("actionStatus").textContent = "Pripomienky spustene pre tuto otvorenu stranku.";
 });
 
 stopRemindersBtn.addEventListener("click", () => {
+  remindersActive = false;
   clearReminderTimers();
   saveAndRender();
+  document.getElementById("actionStatus").textContent = "Pripomienky zastavene.";
 });
 
 hydrateForms();
-render();
+saveAndRender();
+// Browsers can suspend timers; also reconcile on returning to a page or BFCache.
+window.setInterval(() => saveAndRender(), 30000);
+window.addEventListener("focus", () => saveAndRender());
+window.addEventListener("pageshow", () => saveAndRender());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) saveAndRender();
+});
 
 function loadState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? { ...defaultState, ...JSON.parse(saved) } : { ...defaultState };
+    const loaded = saved ? JSON.parse(saved) : {};
+    const result = { ...defaultState };
+    if (loaded && typeof loaded === "object") {
+      if (typeof loaded.lastTrackedDate === "string") result.lastTrackedDate = loaded.lastTrackedDate;
+      if (Number.isSafeInteger(loaded.consumed) && loaded.consumed >= 0) result.consumed = loaded.consumed;
+      if (validPlan(loaded.goal, loaded.remindersPerDay, loaded.startTime, loaded.endTime)) {
+        for (const key of ["goal", "remindersPerDay", "startTime", "endTime"]) result[key] = loaded[key];
+      }
+      const rec = loaded.recommendation;
+      if (rec && Number.isFinite(rec.goal) && Number.isFinite(rec.reminders) &&
+          typeof rec.elementsLabel === "string" && Array.isArray(rec.notes) && rec.notes.every(n => typeof n === "string")) {
+        result.recommendation = rec;
+      }
+    }
+    // Schedules and timer identifiers from storage are never trusted or resumed.
+    return result;
   } catch {
     return { ...defaultState };
   }
 }
 
-function resetDailyStateIfNeeded() {
-  const today = new Date().toISOString().slice(0, 10);
+function localDateKey(now) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function contextKey(now) {
+  return `${localDateKey(now)}:${now.getTimezoneOffset()}`;
+}
+
+function validPlan(goal, count, start, end) {
+  const time = value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  return Number.isInteger(goal) && goal >= 500 && goal <= 5000 &&
+    Number.isInteger(count) && count >= 1 && count <= 24 && time(start) && time(end) && end > start;
+}
+
+function resetDailyStateIfNeeded(now = new Date()) {
+  const today = localDateKey(now);
   if (state.lastTrackedDate !== today) {
     state.lastTrackedDate = today;
     state.consumed = 0;
@@ -167,14 +217,17 @@ function hydrateForms() {
   document.getElementById("manualEnd").value = state.endTime;
 }
 
-function saveAndRender() {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      ...state,
-      reminderTimerIds: []
-    })
-  );
+function saveAndRender(planChanged = false, now = new Date()) {
+  resetDailyStateIfNeeded(now);
+  const changedContext = calendarContext !== contextKey(now);
+  calendarContext = contextKey(now);
+  if (remindersActive && (planChanged || changedContext)) scheduleReminderTimers(now);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById("storageStatus").textContent = "";
+  } catch {
+    document.getElementById("storageStatus").textContent = "Data sa nepodarilo ulozit. Zostavaju iba v tejto otvorenej stranke.";
+  }
   render();
 }
 
@@ -185,17 +238,21 @@ function render() {
   const progress = Math.min(100, Math.round((state.consumed / state.goal) * 100) || 0);
   progressFillEl.style.width = `${progress}%`;
   progressTextEl.textContent = `${progress} % denneho ciela`;
+  const progressBar = document.getElementById("dailyProgress");
+  progressBar.setAttribute("aria-valuenow", String(progress));
+  progressBar.setAttribute("aria-valuetext", `${state.consumed} ml z ciela ${state.goal} ml`);
 
   if (state.recommendation) {
     recommendedGoalEl.textContent = `${state.recommendation.goal} ml`;
     recommendedScheduleEl.textContent = `${state.recommendation.reminders}x denne`;
     elementProfileEl.textContent = state.recommendation.elementsLabel;
-    recommendationNotesEl.innerHTML = state.recommendation.notes
-      .map((note) => `<p>${note}</p>`)
-      .join("");
+    recommendationNotesEl.replaceChildren(...state.recommendation.notes.map(note => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = note;
+      return paragraph;
+    }));
   } else {
-    recommendationNotesEl.innerHTML =
-      "<p>Vypln dotaznik a appka ti pripravi odporucany pitny plan aj orientacny elementovy profil.</p>";
+    recommendationNotesEl.textContent = "Vypln dotaznik pre orientacny wellness odhad. Nejde o lekarske odporucanie.";
   }
 
   renderSchedule();
@@ -203,17 +260,20 @@ function render() {
 }
 
 function renderSchedule() {
+  scheduleListEl.replaceChildren();
   if (!state.schedule.length) {
-    scheduleListEl.innerHTML = "<li>Zatial nie je vytvoreny ziaden harmonogram.</li>";
+    const item = document.createElement("li");
+    item.textContent = "Zatial nie je vytvoreny ziaden harmonogram.";
+    scheduleListEl.append(item);
     return;
   }
 
-  scheduleListEl.innerHTML = state.schedule
-    .map((time, index) => {
+  state.schedule.forEach((time, index) => {
       const dose = Math.round(state.goal / state.schedule.length);
-      return `<li>${index + 1}. davka o <strong>${time}</strong> - orientacne ${dose} ml</li>`;
-    })
-    .join("");
+      const item = document.createElement("li");
+      item.textContent = `${index + 1}. davka o ${time} - orientacne ${dose} ml`;
+      scheduleListEl.append(item);
+    });
 }
 
 function buildSchedule(startTime, endTime, remindersPerDay) {
@@ -381,38 +441,78 @@ function calculateAge(birthDate) {
   return age;
 }
 
-function triggerReminder(timeLabel) {
-  if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("Cas na vodu", {
-      body: `Daj si pohar vody. Planovana pripomienka na ${timeLabel}.`,
-      icon: "icon.svg"
-    });
-  } else {
-    alert(`Cas na vodu. Planovana pripomienka na ${timeLabel}.`);
+async function triggerReminder(timeLabel, canDeliver) {
+  if (!canDeliver()) return;
+  const message = `Cas na vodu. Planovana pripomienka na ${timeLabel}.`;
+  const status = document.getElementById("actionStatus");
+  // An in-page reminder remains visible even if a browser API never settles.
+  status.textContent = message;
+  const options = { body: message, icon: "icon.svg", tag: "drinkwater-reminder" };
+  try {
+    const api = window.Notification;
+    if (api?.permission === "granted") {
+      let registration;
+      try { registration = await navigator.serviceWorker?.getRegistration?.(); } catch { /* Try the desktop API below. */ }
+      if (!canDeliver()) return;
+      if (api.permission === "granted" && registration?.active && typeof registration.showNotification === "function") {
+        try {
+          await registration.showNotification("Cas na vodu", options);
+          return;
+        } catch { /* Rejection must not break timer reconciliation or the page. */ }
+      }
+      if (!canDeliver()) return;
+      // Most mobile browsers reject this constructor; it is only a desktop fallback.
+      if (api.permission === "granted") {
+        try { new api("Cas na vodu", options); return; } catch { /* Keep the in-page reminder. */ }
+      }
+    }
+  } catch { /* Permissions and browser APIs can become unavailable while the page is open. */ }
+  if (canDeliver()) {
+    status.textContent = `${message} Systemove upozornenie nie je dostupne; pripomienka je iba v otvorenej stranke.`;
   }
 }
 
 function getNextReminderLabel() {
+  if (!remindersActive) return "Vypnute";
   const now = new Date();
-  const next = state.schedule.find((timeLabel) => createTodayTime(timeLabel) > now);
-  return next || "Dnes uz ziadna";
+  const next = [...reminderTimers.values()].filter(item => item.target > now).sort((a, b) => a.target - b.target)[0];
+  return next ? next.timeLabel : "Dnes uz ziadna";
 }
 
-function createTodayTime(timeLabel) {
+function createTodayTime(timeLabel, now = new Date()) {
   const [hours, minutes] = timeLabel.split(":").map(Number);
-  const date = new Date();
+  const date = new Date(now);
   date.setHours(hours, minutes, 0, 0);
   return date;
 }
 
 function clearReminderTimers() {
-  if (!Array.isArray(state.reminderTimerIds)) {
-    state.reminderTimerIds = [];
-    return;
-  }
+  timerGeneration++;
+  reminderTimers.forEach((_, id) => window.clearTimeout(id));
+  reminderTimers.clear();
+}
 
-  state.reminderTimerIds.forEach((id) => window.clearTimeout(id));
-  state.reminderTimerIds = [];
+function scheduleReminderTimers(now) {
+  clearReminderTimers();
+  const generation = timerGeneration;
+  state.schedule.forEach(timeLabel => {
+    const target = createTodayTime(timeLabel, now);
+    if (target <= now) return;
+    const context = contextKey(now);
+    const id = window.setTimeout(async () => {
+      if (!remindersActive || generation !== timerGeneration) return;
+      reminderTimers.delete(id);
+      // Reconcile before awaiting any notification API, even one that stalls or rejects.
+      saveAndRender();
+      const canDeliver = () => {
+        const current = new Date();
+        return remindersActive && generation === timerGeneration && context === contextKey(current) &&
+          current - target >= 0 && current - target <= 5 * 60000;
+      };
+      if (canDeliver()) await triggerReminder(timeLabel, canDeliver);
+    }, target - now);
+    reminderTimers.set(id, { timeLabel, target });
+  });
 }
 
 function timeToMinutes(time) {

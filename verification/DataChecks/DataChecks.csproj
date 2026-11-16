@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../DrinkWater.Android/AppState.cs" Link="AppState.cs" />
+    <Compile Include="../../DrinkWater.Android/AppStateStore.cs" Link="AppStateStore.cs" />
+    <Compile Include="../../DrinkWater.Android/HydrationCalculator.cs" Link="HydrationCalculator.cs" />
+    <Compile Include="../../DrinkWater.Android/ManualPlan.cs" Link="ManualPlan.cs" />
+    <Compile Include="../../DrinkWater.Android/WaterBackup.cs" Link="WaterBackup.cs" />
+    <Compile Include="../../DrinkWater.Android/BackupFile.cs" Link="BackupFile.cs" />
+    <Content Include="../../DrinkWater.Android/AndroidManifest.xml" Link="Privacy/AndroidManifest.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../DrinkWater.Android/Resources/xml/backup_rules.xml" Link="Privacy/backup_rules.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../DrinkWater.Android/Resources/xml/data_extraction_rules.xml" Link="Privacy/data_extraction_rules.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../DrinkWater.Android/Resources/layout/activity_main.xml" Link="Accessibility/activity_main.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../DrinkWater.Android/Resources/layout/activity_insights.xml" Link="Accessibility/activity_insights.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../DrinkWater.Android/CustomReminder.cs" Link="CustomReminder.cs" />
+    <Compile Include="../../DrinkWater.Android/ReminderTime.cs" Link="ReminderTime.cs" />
+  </ItemGroup>
+</Project>

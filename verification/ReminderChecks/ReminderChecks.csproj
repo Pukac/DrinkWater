@@ -8,5 +8,7 @@
   <ItemGroup>
     <Compile Include="../../DrinkWater.Android/EveningReminderPlan.cs" Link="EveningReminderPlan.cs" />
     <Compile Include="../../DrinkWater.Android/CustomReminder.cs" Link="CustomReminder.cs" />
+    <Compile Include="../../DrinkWater.Android/ReminderTime.cs" Link="ReminderTime.cs" />
+    <Compile Include="../../DrinkWater.Android/DaytimeReminderPlan.cs" Link="DaytimeReminderPlan.cs" />
   </ItemGroup>
 </Project>

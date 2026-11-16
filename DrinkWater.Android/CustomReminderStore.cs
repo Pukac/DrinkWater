@@ -6,7 +6,7 @@ namespace DrinkWater.Android;
 public sealed class CustomReminderStore(Context context)
 {
     private readonly ISharedPreferences _prefs = context.GetSharedPreferences(ReminderScheduler.Preferences, FileCreationMode.Private)!;
-    public const string StorageKey = "custom_reminders_json";
+    public const string StorageKey = AppStateStore.CustomRemindersKey;
 
     public List<CustomReminder> Load()
     {
@@ -23,11 +23,5 @@ public sealed class CustomReminderStore(Context context)
             throw new IOException("Pripomienky sa nepodarilo ulozit.");
     }
 
-    public static void Validate(List<CustomReminder> reminders)
-    {
-        if (reminders is null || reminders.Count > 100 || reminders.Any(r => r is null) ||
-            reminders.Select(r => r.Id).Distinct().Count() != reminders.Count)
-            throw new InvalidDataException("Neplatny zoznam pripomienok (maximum 100).");
-        foreach (var reminder in reminders) reminder.Validate();
-    }
+    public static void Validate(List<CustomReminder> reminders) => CustomReminder.ValidateAll(reminders);
 }

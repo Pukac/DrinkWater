@@ -9,13 +9,13 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Preskocit na zapis vody</a>
   <div class="app-shell">
     <header class="hero">
-      <p class="eyebrow">Hydratacia na mieru</p>
+      <p class="eyebrow">Dennik pitia</p>
       <h1>DrinkWater Ritual</h1>
       <p class="hero-copy">
-        Mobilna appka na pitny rezim s inteligentnym odporucanim podla tela, rytmu dna
-        a ajurvedskeho profilu.
+        Zapis vody, pripomienky pocas otvorenej stranky a orientacny wellness odhad.
       </p>
       <div class="hero-stats">
         <div class="stat-card">
@@ -33,7 +33,7 @@
       </div>
     </header>
 
-    <main class="content">
+    <main id="mainContent" class="content" tabindex="-1">
       <section class="panel">
         <div class="section-heading">
           <h2>Rychly zapis vody</h2>
@@ -46,10 +46,11 @@
           <button class="water-btn" data-amount="500">+500 ml</button>
         </div>
         <div class="progress-wrap">
-          <div class="progress-bar">
+          <div id="dailyProgress" class="progress-bar" role="progressbar" aria-label="Zaznamenany objem vody oproti cielu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="progressFill" class="progress-fill"></div>
           </div>
           <p id="progressText" class="progress-text">0 % denneho ciela</p>
+          <p id="actionStatus" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
       </section>
 
@@ -62,28 +63,29 @@
           <form id="manualForm" class="stack">
             <label>
               Denny ciel vody (ml)
-              <input type="number" id="manualGoal" min="500" step="50" value="2200">
+              <input type="number" id="manualGoal" min="500" max="5000" step="50" value="2200" required>
             </label>
             <label>
               Pocet pripomienok denne
-              <input type="number" id="manualReminders" min="1" max="24" value="8">
+              <input type="number" id="manualReminders" min="1" max="24" value="8" required>
             </label>
             <label>
               Zaciatok rezimu
-              <input type="time" id="manualStart" value="08:00">
+              <input type="time" id="manualStart" value="08:00" required>
             </label>
             <label>
               Koniec rezimu
-              <input type="time" id="manualEnd" value="20:00">
+              <input type="time" id="manualEnd" value="20:00" required>
             </label>
             <button type="submit" class="primary-btn">Ulozit manualny rezim</button>
           </form>
+          <p id="manualError" role="alert" aria-atomic="true"></p>
         </article>
 
         <article>
           <div class="section-heading">
-            <h2>Odporucany rezim</h2>
-            <p>Dotaznik vytvori navrh podla konstitucie, aktivity a prostredia.</p>
+            <h2>Orientacny wellness odhad</h2>
+            <p>Vypocet pouziva pravidla prototypu bez klinickeho overenia. Pri zdravotnom obmedzeni sa nim neriad.</p>
           </div>
           <form id="quizForm" class="stack">
             <label>
@@ -144,7 +146,7 @@
                 <option value="mixed" selected>Zmiesany profil</option>
               </select>
             </label>
-            <button type="submit" class="primary-btn">Vypocitat odporucanie</button>
+            <button type="submit" class="primary-btn">Vypocitat a pouzit odhad</button>
           </form>
         </article>
       </section>
@@ -174,7 +176,7 @@
       <section class="panel">
         <div class="section-heading">
           <h2>Upozornenia</h2>
-          <p>Appka vie posielat lokalne upozornenia pocas otvorenej session v prehliadaci.</p>
+          <p>Pripomienky funguju iba v tejto otvorenej stranke. Po obnoveni stranky ich spusti znova. Prehliadac ich moze oneskorit; oneskorenia nad 5 minut sa vynechaju.</p>
         </div>
         <div class="notification-row">
           <button id="enableNotifications" class="secondary-btn">Povolit upozornenia</button>
@@ -182,6 +184,7 @@
           <button id="stopReminders" class="ghost-btn">Zastavit</button>
         </div>
         <ul id="scheduleList" class="schedule-list"></ul>
+        <p id="storageStatus" role="status" aria-live="polite"></p>
       </section>
     </main>
   </div>

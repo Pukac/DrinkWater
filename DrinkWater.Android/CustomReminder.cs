@@ -23,26 +23,53 @@ public sealed class CustomReminder
 
     public static bool TryTime(string? value, out TimeSpan time) =>
         TimeSpan.TryParseExact(value, @"hh\:mm", CultureInfo.InvariantCulture, out time);
+
+    public static void ValidateAll(List<CustomReminder> reminders)
+    {
+        if (reminders is null || reminders.Count > 100 || reminders.Any(r => r is null) ||
+            reminders.Select(r => r.Id).Distinct().Count() != reminders.Count)
+            throw new InvalidDataException("Neplatny zoznam pripomienok (maximum 100).");
+        foreach (var reminder in reminders) reminder.Validate();
+    }
+
+    public static bool TryUpdateList(List<CustomReminder> current, CustomReminder updated,
+        out List<CustomReminder> result, out string error)
+    {
+        result = current;
+        try
+        {
+            updated.Validate();
+            var candidate = current.Where(r => r.Id != updated.Id).Append(updated).ToList();
+            ValidateAll(candidate);
+            result = candidate;
+            error = "";
+            return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
 }
 
 public static class CustomReminderPlan
 {
     // Calendar days preserve the selected local time across daylight-saving changes.
-    public static DateTime? Next(CustomReminder reminder, DateTime now, TimeZoneInfo? timeZone = null)
+    public static DateTimeOffset? Next(CustomReminder reminder, DateTimeOffset now, TimeZoneInfo? timeZone = null)
     {
         if (!reminder.Enabled) return null;
         timeZone ??= TimeZoneInfo.Local;
+        var localDate = TimeZoneInfo.ConvertTime(now, timeZone).Date;
         for (var offset = 0; offset <= 7; offset++)
         {
-            var day = now.Date.AddDays(offset);
+            var day = localDate.AddDays(offset);
             if (!reminder.Days.Contains(day.DayOfWeek)) continue;
-            var candidates = new List<DateTime>();
+            var candidates = new List<DateTimeOffset>();
             foreach (var time in reminder.Times)
             {
                 if (!CustomReminder.TryTime(time, out var parsed)) continue;
-                var candidate = day.Add(parsed);
-                // A time skipped by the spring clock change moves to the first valid minute.
-                while (timeZone.IsInvalidTime(candidate)) candidate = candidate.AddMinutes(1);
+                var candidate = ReminderTime.Resolve(day.Add(parsed), timeZone);
                 if (candidate > now) candidates.Add(candidate);
             }
             if (candidates.Count > 0) return candidates.Min();

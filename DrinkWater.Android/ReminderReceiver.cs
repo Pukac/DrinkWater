@@ -13,45 +13,48 @@ public class ReminderReceiver : BroadcastReceiver
     public const string ExtraDoseMl = "extra_dose_ml";
     public const string ExtraMessage = "extra_message";
     public const string ActionDrink = "drinkwater.action.DRINK";
-    private const string TokenKey = "notification_drink_token";
+    private const string TokenKey = AppStateStore.DrinkTokenKey;
 
     public override void OnReceive(Context? context, Intent? intent)
     {
-        if (context is null || intent is null)
+        if (context is null || intent is null) return;
+        try { Receive(context, intent); }
+        catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
         {
-            return;
+            global::Android.Util.Log.Error("DrinkWater", "Vodna pripomienka pozastavena: " + ex.GetType().Name);
+            ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
         }
+    }
 
+    private static void Receive(Context context, Intent intent)
+    {
         var prefs = context.GetSharedPreferences(ReminderScheduler.Preferences, FileCreationMode.Private)!;
         if (intent.Action == ActionDrink)
         {
             var token = intent.GetStringExtra(TokenKey);
-            // A notification can record one drink, even if Android delivers its action twice.
-            if (string.IsNullOrEmpty(token) || token != prefs.GetString(TokenKey, null)) return;
-            prefs.Edit()!.Remove(TokenKey)!.Commit();
-            var drinkState = AppStateStorage.Load(prefs);
-            drinkState.AddConsumed(250);
-            ReminderScheduler.Refresh(context, drinkState);
-            AppStateStorage.Save(prefs, drinkState);
+            if (AppStateStorage.Open(prefs).RecordNotificationDrink(token,
+                state => ReminderScheduler.Refresh(context, state, preservePending: false)) is null) return;
             ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
             global::Android.Widget.Toast.MakeText(context, "Zapisanych 250 ml.", global::Android.Widget.ToastLength.Short)?.Show();
             return;
         }
         if (intent.Action != ActionReminder) return;
-        var state = AppStateStorage.Load(prefs);
-        var now = DateTime.Now;
-        state.ResetForToday();
-        var due = state.NextReminderUtc > 0 && DateTimeOffset.Now.ToUnixTimeMilliseconds() >= state.NextReminderUtc;
-        var inWindow = TimeSpan.TryParse(state.StartTime, out var start) &&
-            TimeSpan.TryParse(state.EndTime, out var end) && now.TimeOfDay >= start && now.TimeOfDay <= end;
-        var eveningDueToday = state.EveningReminder && state.NextReminderUtc > 0 &&
-            EveningReminderPlan.IsDue(now, DateTimeOffset.FromUnixTimeMilliseconds(state.NextReminderUtc).LocalDateTime,
-                state.LastEveningReminderDate);
-        var show = state.RemindersEnabled && due && (state.EveningReminder ? eveningDueToday : inWindow) &&
-            state.ConsumedMl < state.GoalMl && ReminderScheduler.CanNotify(context);
-        if (show && state.EveningReminder) state.LastEveningReminderDate = now.ToString("yyyy-MM-dd");
-        ReminderScheduler.Refresh(context, state);
-        AppStateStorage.Save(prefs, state);
+        var show = false;
+        var state = AppStateStorage.Update(prefs, current =>
+        {
+            var now = DateTime.Now;
+            current.ResetForToday(localNow: now);
+            var due = current.NextReminderUtc > 0 && DateTimeOffset.Now.ToUnixTimeMilliseconds() >= current.NextReminderUtc;
+            var inWindow = TimeSpan.TryParse(current.StartTime, out var start) &&
+                TimeSpan.TryParse(current.EndTime, out var end) && now.TimeOfDay >= start && now.TimeOfDay <= end;
+            var eveningDueToday = current.EveningReminder && current.NextReminderUtc > 0 &&
+                EveningReminderPlan.IsDue(now, DateTimeOffset.FromUnixTimeMilliseconds(current.NextReminderUtc).LocalDateTime,
+                    current.LastEveningReminderDate);
+            show = current.RemindersEnabled && due && (current.EveningReminder ? eveningDueToday : inWindow) &&
+                current.ConsumedMl < current.GoalMl && ReminderScheduler.CanNotify(context);
+            if (show && current.EveningReminder) current.LastEveningReminderDate = now.ToString("yyyy-MM-dd");
+            ReminderScheduler.Refresh(context, current, preservePending: !due);
+        });
         if (!show) return;
         var actionToken = Guid.NewGuid().ToString("N");
         prefs.Edit()!.PutString(TokenKey, actionToken)!.Apply();
@@ -71,9 +74,11 @@ public class ReminderReceiver : BroadcastReceiver
         if (OperatingSystem.IsAndroidVersionAtLeast(26))
             manager?.CreateNotificationChannel(new NotificationChannel(ChannelId, "DrinkWater pripomienky", NotificationImportance.Default));
 
-        var builder = Build.VERSION.SdkInt >= BuildVersionCodes.O
+#pragma warning disable CA1422 // API 24-25 need the pre-channel constructor; API 26+ uses a channel.
+        var builder = OperatingSystem.IsAndroidVersionAtLeast(26)
             ? new Notification.Builder(context, ChannelId)
             : new Notification.Builder(context);
+#pragma warning restore CA1422
 
         var notification = builder
             .SetContentTitle(state.EveningReminder ? "Vecerny prehlad pitia" : "Cas na vodu")

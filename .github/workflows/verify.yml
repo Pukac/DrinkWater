@@ -1,0 +1,103 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  logic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Reminder regression checks
+        run: dotnet run --project verification/ReminderChecks/ReminderChecks.csproj -p:TreatWarningsAsErrors=true
+      - name: Data and backup regression checks
+        run: dotnet run --project verification/DataChecks/DataChecks.csproj -p:TreatWarningsAsErrors=true
+      - name: PWA syntax and regression checks
+        shell: pwsh
+        run: |
+          node --check app.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --check sw.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --test verification/PwaChecks/app.test.mjs
+          exit $LASTEXITCODE
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install locked browser test dependency
+        run: npm ci --prefix verification/PwaChecks --ignore-scripts
+      - name: Install matching Chromium and OS dependencies
+        working-directory: verification/PwaChecks
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify real browser and offline updates
+        env:
+          PWA_BROWSER_CHANNEL: chromium
+        run: node verification/PwaChecks/browser.mjs
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: microsoft
+          java-version: '21.0.8'
+      - name: Install recorded Android workload manifests and packs
+        run: dotnet workload install android --from-rollback-file eng/android-workload.json --skip-manifest-update
+      - name: Install Android SDK dependencies
+        run: >-
+          dotnet build DrinkWater.Android/DrinkWater.Android.csproj -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSdkLicenses=True
+      - name: Build Debug APK with warnings as errors
+        run: >-
+          dotnet build DrinkWater.Android/DrinkWater.Android.csproj -t:SignAndroidPackage
+          --no-incremental -warnaserror -p:EmbedAssembliesIntoApk=true
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+      - name: Check merged backup manifest
+        run: >-
+          dotnet run --project verification/DataChecks/DataChecks.csproj -p:TreatWarningsAsErrors=true
+          -- --manifest DrinkWater.Android/obj/Debug/net10.0-android/android/AndroidManifest.xml

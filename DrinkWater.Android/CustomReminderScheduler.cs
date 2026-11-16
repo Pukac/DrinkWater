@@ -17,7 +17,7 @@ public static class CustomReminderScheduler
     public static void TryRefresh(Context context, bool preservePending = true)
     {
         try { Refresh(context, preservePending); }
-        catch (Exception ex) when (ex is IOException or JsonException or Java.Lang.Exception)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
             global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo obnovit: " + ex.GetType().Name);
         }
@@ -31,14 +31,14 @@ public static class CustomReminderScheduler
         var signatures = JsonSerializer.Deserialize<Dictionary<string, string>>(prefs.GetString("custom_reminder_signatures", "{}")!) ?? [];
         var currentSignatures = reminders.ToDictionary(r => r.Id, r => JsonSerializer.Serialize(r));
         var due = new Dictionary<string, long>();
-        var now = DateTime.Now;
+        var now = DateTimeOffset.Now;
         foreach (var reminder in reminders)
         {
             var next = CustomReminderPlan.Next(reminder, now);
-            if (next.HasValue) due[reminder.Id] = new DateTimeOffset(next.Value).ToUnixTimeMilliseconds();
+            if (next.HasValue) due[reminder.Id] = next.Value.ToUnixTimeMilliseconds();
             if (preservePending && reminder.Enabled && signatures.GetValueOrDefault(reminder.Id) == currentSignatures[reminder.Id] &&
                 previous.TryGetValue(reminder.Id, out var pending) &&
-                DateTimeOffset.FromUnixTimeMilliseconds(pending).LocalDateTime.Date >= now.Date)
+                DateTimeOffset.FromUnixTimeMilliseconds(pending).LocalDateTime.Date >= now.LocalDateTime.Date)
                 due[reminder.Id] = pending;
         }
         if (!prefs.Edit()!.PutString("custom_reminder_signatures", JsonSerializer.Serialize(currentSignatures))!.Commit())
@@ -77,8 +77,8 @@ public static class CustomReminderScheduler
         var ready = reminders.Where(r => r.Enabled && due.TryGetValue(r.Id, out var time) && time <= now.ToUnixTimeMilliseconds()).ToList();
         foreach (var reminder in ready)
         {
-            var next = CustomReminderPlan.Next(reminder, now.LocalDateTime);
-            if (next.HasValue) due[reminder.Id] = new DateTimeOffset(next.Value).ToUnixTimeMilliseconds();
+            var next = CustomReminderPlan.Next(reminder, now);
+            if (next.HasValue) due[reminder.Id] = next.Value.ToUnixTimeMilliseconds();
             else due.Remove(reminder.Id);
         }
         // Persist advancement before showing notifications, so duplicate broadcasts cannot show them twice.
@@ -118,7 +118,7 @@ public sealed class CustomReminderReceiver : BroadcastReceiver
     {
         if (context is null || intent is null) return;
         try { CustomReminderScheduler.Receive(context, intent); }
-        catch (Exception ex) when (ex is IOException or JsonException or Java.Lang.Exception)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
             global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo spracovat: " + ex.GetType().Name);
         }

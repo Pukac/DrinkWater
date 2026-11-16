@@ -1,0 +1,11 @@
+<resources>
+  <style name="MainTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">@color/dw_primary</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:statusBarColor">@color/dw_bg</item>
+    <item name="android:navigationBarColor">@color/dw_bg</item>
+    <item name="android:windowSoftInputMode">adjustResize</item>
+  </style>
+</resources>

@@ -35,7 +35,7 @@ public class DailyBarChartView : View
         var width = Width;
         var height = Height;
         var density = Resources!.DisplayMetrics!.Density;
-        _labelPaint.TextSize = 10f * Resources.DisplayMetrics.ScaledDensity;
+        _labelPaint.TextSize = TypedValue.ApplyDimension(ComplexUnitType.Sp, 10f, Resources.DisplayMetrics);
         var paddingLeft = 20f * density;
         var paddingRight = 20f * density;
         var paddingTop = 32f * density;

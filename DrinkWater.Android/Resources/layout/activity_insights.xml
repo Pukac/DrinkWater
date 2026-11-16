@@ -133,10 +133,10 @@
         <Button
             android:id="@+id/closeInsightsButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content" android:minHeight="48dp" android:paddingVertical="8dp"
             android:layout_marginTop="18dp"
             android:background="@drawable/btn_primary"
-            android:text="Zavriet Insights"
+            android:text="Späť do histórie"
             android:textAllCaps="false"
             android:textColor="@color/dw_white" />
     </LinearLayout>

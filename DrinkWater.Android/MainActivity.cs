@@ -8,7 +8,7 @@ using Android.Widget;
 
 namespace DrinkWater.Android;
 
-[Activity(Label = "@string/app_name", MainLauncher = true, Exported = true)]
+[Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, Theme = "@style/MainTheme")]
 public class MainActivity : Activity
 {
     private const string PreferencesName = "drinkwater.preferences";
@@ -16,6 +16,9 @@ public class MainActivity : Activity
 
     private ISharedPreferences? _preferences;
     private AppState _state = AppState.CreateDefault();
+    private bool _storageUnavailable;
+    private enum MainPage { Today, History, Profile, Settings }
+    private MainPage _selectedPage;
 
     private TextView? _consumedText;
     private TextView? _goalText;
@@ -67,23 +70,79 @@ public class MainActivity : Activity
     {
         base.OnCreate(savedInstanceState);
         SetContentView(Resource.Layout.activity_main);
+        ScreenInsets.Apply(FindViewById(Resource.Id.mainRoot)!);
+        AdaptSummaryLayout();
+        AdaptNavigationLayout();
 
         _preferences = GetSharedPreferences(PreferencesName, FileCreationMode.Private)!;
-        _state = AppStateStorage.Load(_preferences);
-        _state.ResetForToday();
-        EnsureSchedule();
 
         BindViews();
-        HydrateInputs();
         CreateNotificationChannel();
         WireEvents();
-        var backupButton = new Button(this) { Text = "Export a zaloha historie" };
-        var content = (LinearLayout)FindViewById<Button>(Resource.Id.openInsightsButton)!.Parent!;
-        content.AddView(backupButton);
-        backupButton.Click += (_, _) => StartActivity(typeof(BackupActivity));
-        var customButton = new Button(this) { Text = "Moje pripomienky" };
-        content.AddView(customButton);
-        customButton.Click += (_, _) => StartActivity(typeof(CustomRemindersActivity));
+        FindViewById<Button>(Resource.Id.openBackupButton)!.Click += (_, _) => StartActivity(typeof(BackupActivity));
+        FindViewById<Button>(Resource.Id.openCustomRemindersButton)!.Click += (_, _) => StartActivity(typeof(CustomRemindersActivity));
+        FindViewById<Button>(Resource.Id.notificationSettingsButton)!.Click += (_, _) =>
+        {
+            var intent = OperatingSystem.IsAndroidVersionAtLeast(26)
+                ? new Intent("android.settings.APP_NOTIFICATION_SETTINGS").PutExtra("android.provider.extra.APP_PACKAGE", PackageName)
+                : new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", global::Android.Net.Uri.Parse("package:" + PackageName));
+            try { StartActivity(intent); }
+            catch (ActivityNotFoundException) { Toast.MakeText(this, "Otvor nastavenia aplikacie v telefone.", ToastLength.Long)?.Show(); }
+        };
+        if (PersistAndRender())
+        {
+            HydrateInputs();
+            foreach (var id in new[] { Resource.Id.navToday, Resource.Id.navHistory, Resource.Id.navProfile, Resource.Id.navSettings })
+                FindViewById<RadioButton>(id)!.Click += (sender, _) => SelectPage(((View)sender!).Id);
+            var savedPage = (MainPage)(savedInstanceState?.GetInt("selected_page", 0) ?? 0);
+            SelectPage(savedPage switch {
+                MainPage.History => Resource.Id.navHistory,
+                MainPage.Profile => Resource.Id.navProfile,
+                MainPage.Settings => Resource.Id.navSettings,
+                _ => Resource.Id.navToday
+            });
+        }
+    }
+
+    protected override void OnSaveInstanceState(Bundle outState)
+    {
+        outState.PutInt("selected_page", (int)_selectedPage);
+        base.OnSaveInstanceState(outState);
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (!_storageUnavailable) SelectPage(Resource.Id.navToday);
+    }
+
+    private void SelectPage(int checkedId)
+    {
+        if (_storageUnavailable) return;
+        var pages = new[] {
+            (Button: Resource.Id.navToday, Content: Resource.Id.todayPage, Page: MainPage.Today, Title: "Dnes"),
+            (Button: Resource.Id.navHistory, Content: Resource.Id.historyPage, Page: MainPage.History, Title: "História"),
+            (Button: Resource.Id.navProfile, Content: Resource.Id.profilePage, Page: MainPage.Profile, Title: "Profil"),
+            (Button: Resource.Id.navSettings, Content: Resource.Id.settingsPage, Page: MainPage.Settings, Title: "Nastavenia")
+        };
+        if (!pages.Any(page => page.Button == checkedId)) return;
+        ScrollView? selectedContent = null;
+        foreach (var page in pages)
+        {
+            var selected = page.Button == checkedId;
+            FindViewById<RadioButton>(page.Button)!.Checked = selected;
+            FindViewById(page.Content)!.Visibility = selected ? ViewStates.Visible : ViewStates.Gone;
+            if (!selected) continue;
+            selectedContent = FindViewById<ScrollView>(page.Content)!;
+            _selectedPage = page.Page;
+            FindViewById<TextView>(Resource.Id.pageTitle)!.Text = page.Title;
+        }
+        var root = FindViewById(Resource.Id.mainRoot)!;
+        ((global::Android.Views.InputMethods.InputMethodManager?)GetSystemService(InputMethodService))?
+            .HideSoftInputFromWindow(root.WindowToken, global::Android.Views.InputMethods.HideSoftInputFlags.None);
+        selectedContent!.RequestFocus();
+        selectedContent.Post(() => selectedContent.ScrollTo(0, 0));
+        // Refresh displayed records, while keeping unsaved fields in other tabs intact.
         PersistAndRender();
     }
 
@@ -104,10 +163,11 @@ public class MainActivity : Activity
     {
         base.OnResume();
         if (_preferences is null || _consumedText is null) return;
+        // Recovery is retried explicitly, including after returning from BackupActivity.
+        // Automatic recreation here would loop when reads work but every commit fails.
+        if (_storageUnavailable) return;
         CustomReminderScheduler.TryRefresh(this);
-        _state = AppStateStorage.Load(_preferences);
-        HydrateInputs();
-        PersistAndRender();
+        if (PersistAndRender()) HydrateInputs();
     }
 
     private void BindViews()
@@ -128,6 +188,8 @@ public class MainActivity : Activity
         _historyPreviewText = FindViewById<TextView>(Resource.Id.historyPreviewText);
         _chart7DayText = FindViewById<TextView>(Resource.Id.chart7DayText);
         _chart30DayText = FindViewById<TextView>(Resource.Id.chart30DayText);
+        _chart7DayText!.ImportantForAccessibility = ImportantForAccessibility.No;
+        _chart30DayText!.ImportantForAccessibility = ImportantForAccessibility.No;
         _streakTrendText = FindViewById<TextView>(Resource.Id.streakTrendText);
         _dayPartText = FindViewById<TextView>(Resource.Id.dayPartText);
         _reminderStrategyText = FindViewById<TextView>(Resource.Id.reminderStrategyText);
@@ -165,6 +227,36 @@ public class MainActivity : Activity
         SetSpinnerItems(_sweatSpinner, "Nizke", "Stredne", "Vysoke");
         SetSpinnerItems(_bodySignalSpinner, "Skor suchy a rychly", "Vyrovnany", "Skor horuci", "Skor tazsi a pokojny");
         SetSpinnerItems(_doshaSpinner, "Zmiesany profil", "Vata", "Pitta", "Kapha");
+    }
+
+    private void AdaptSummaryLayout()
+    {
+        var configuration = Resources!.Configuration!;
+        if (configuration.FontScale <= 1.15f && configuration.ScreenWidthDp >= 360) return;
+        var summary = FindViewById<LinearLayout>(Resource.Id.heroStats)!;
+        summary.Orientation = Orientation.Vertical;
+        for (var i = 0; i < summary.ChildCount; i++)
+            summary.GetChildAt(i)!.LayoutParameters = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+                { TopMargin = (int)(8 * Resources.DisplayMetrics!.Density) };
+    }
+
+    private void AdaptNavigationLayout()
+    {
+        var configuration = Resources!.Configuration!;
+        if (configuration.FontScale <= 1.3f || configuration.ScreenWidthDp >= 480) return;
+        var navigation = FindViewById<LinearLayout>(Resource.Id.mainNavigation)!;
+        var buttons = new[] { Resource.Id.navToday, Resource.Id.navHistory, Resource.Id.navProfile, Resource.Id.navSettings }
+            .Select(id => FindViewById<RadioButton>(id)!).ToArray();
+        navigation.RemoveAllViews();
+        navigation.Orientation = Orientation.Vertical;
+        for (var index = 0; index < buttons.Length; index += 2)
+        {
+            var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            row.AddView(buttons[index], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+            row.AddView(buttons[index + 1], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+            navigation.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        }
     }
 
     private void HydrateInputs()
@@ -255,83 +347,92 @@ public class MainActivity : Activity
 
     private void AddWater(int amountMl)
     {
-        if (_preferences is not null) _state = AppStateStorage.Load(_preferences);
-        _state.AddConsumed(amountMl);
-        PersistAndRender();
+        PersistAndRender(state => state.AddConsumed(amountMl), preservePending: false);
     }
 
     private void ResetToday()
     {
-        new AlertDialog.Builder(this)
-            .SetTitle("Vymazat dnesne pitie?")
-            .SetMessage("Odstrania sa dnesne davky aj ich casy. Historia starsich dni zostane zachovana.")
-            .SetNegativeButton("Ponechat", (_, _) => { })
-            .SetPositiveButton("Vymazat dnesok", (_, _) =>
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("Vymazat dnesne pitie?");
+        dialog.SetMessage("Odstrania sa dnesne davky aj ich casy. Historia starsich dni zostane zachovana.");
+        dialog.SetNegativeButton("Ponechat", (_, _) => { });
+        dialog.SetPositiveButton("Vymazat dnesok", (_, _) =>
             {
-                _state.ResetForToday(forceReset: true);
-                PersistAndRender();
-            })
-            .Show();
+                PersistAndRender(state => state.ResetForToday(forceReset: true), preservePending: false);
+            });
+        dialog.Show();
     }
 
     private void SaveManualPlan()
     {
-        _state.GoalMl = ParseInt(_manualGoalInput?.Text, 2200, 500, 5000);
-        _state.RemindersPerDay = ParseInt(_manualRemindersInput?.Text, 8, 1, 16);
-        _state.StartTime = NormalizeTime(_manualStartInput?.Text, "08:00");
-        _state.EndTime = NormalizeTime(_manualEndInput?.Text, "20:00");
-        _state.ActiveReminderSchedule = [];
-        _state.ActiveReminderSummary = string.Empty;
-        EnsureSchedule();
-        _state.SyncTodayRecord();
-        PersistAndRender();
+        foreach (var field in new[] { _manualGoalInput, _manualRemindersInput, _manualStartInput, _manualEndInput })
+            if (field is not null) field.Error = null;
+        if (!int.TryParse(_manualGoalInput?.Text, out var goal) ||
+            !int.TryParse(_manualRemindersInput?.Text, out var count))
+        {
+            ShowInputError(!int.TryParse(_manualGoalInput?.Text, out _) ? _manualGoalInput : _manualRemindersInput,
+                "Zadaj ciel 500 az 5000 ml a 1 az 16 pripomienok.");
+            return;
+        }
+        var plan = new ManualPlan(goal, count,
+            _manualStartInput?.Text?.Trim() ?? "", _manualEndInput?.Text?.Trim() ?? "");
+        try
+        {
+            plan.Validate();
+        }
+        catch (InvalidDataException ex)
+        {
+            ShowInputError(goal is < 500 or > 5000 ? _manualGoalInput :
+                count is < 1 or > 16 ? _manualRemindersInput : _manualEndInput, ex.Message);
+            return;
+        }
+        if (!PersistAndRender(state => state.ApplyManualPlan(plan))) return;
         Toast.MakeText(this, "Manualny rezim ulozeny.", ToastLength.Short)?.Show();
+    }
+
+    private static void ShowInputError(EditText? field, string message)
+    {
+        if (field is null) return;
+        field.Error = message;
+        field.RequestFocus();
     }
 
     private void CalculateRecommendation()
     {
-        _state.Name = _nameInput?.Text?.Trim() ?? string.Empty;
-        _state.BirthDate = _birthDateInput?.Text?.Trim() ?? string.Empty;
-        _state.WeightKg = ParseDouble(_weightInput?.Text, 70, 30, 250);
-        _state.HeightCm = ParseDouble(_heightInput?.Text, 170, 120, 230);
-        _state.WorkoutMinutes = ParseInt(_workoutMinutesInput?.Text, 30, 0, 300);
-        _state.CoffeeCups = ParseInt(_coffeeCupsInput?.Text, 0, 0, 12);
-        _state.AlcoholServings = ParseInt(_alcoholServingsInput?.Text, 0, 0, 12);
-        _state.Sex = GetSexKey(_sexSpinner?.SelectedItemPosition ?? 0);
-        _state.Activity = GetActivityKey(_activitySpinner?.SelectedItemPosition ?? 1);
-        _state.Climate = GetClimateKey(_climateSpinner?.SelectedItemPosition ?? 1);
-        _state.SweatLevel = GetSweatKey(_sweatSpinner?.SelectedItemPosition ?? 1);
-        _state.BodySignal = GetBodySignalKey(_bodySignalSpinner?.SelectedItemPosition ?? 1);
-        _state.Dosha = GetDoshaKey(_doshaSpinner?.SelectedItemPosition ?? 0);
-        _state.IsPregnantOrBreastfeeding = _pregnancyCheckbox?.Checked ?? false;
-        _state.HasKidneyCondition = _kidneyCheckbox?.Checked ?? false;
-        _state.HasHeartCondition = _heartCheckbox?.Checked ?? false;
-        _state.HasFluidRestriction = _fluidRestrictionCheckbox?.Checked ?? false;
-
-        var recommendation = HydrationCalculator.Generate(_state);
-        _state.GoalMl = recommendation.GoalMl;
-        _state.RemindersPerDay = recommendation.RemindersPerDay;
-        _state.StartTime = "07:30";
-        _state.EndTime = "20:30";
-        _state.Schedule = recommendation.Schedule;
-        _state.RecommendedGoalMl = recommendation.GoalMl;
-        _state.RecommendedRemindersPerDay = recommendation.RemindersPerDay;
-        _state.ElementProfile = recommendation.ElementProfile;
-        _state.RecommendationNotes = recommendation.Notes;
-        _state.RecommendationBreakdown = recommendation.Breakdown;
-        _state.SafetyMessage = recommendation.SafetyMessage;
-        _state.ActiveReminderSchedule = [];
-        _state.ActiveReminderSummary = string.Empty;
-        _state.SyncTodayRecord();
-
+        var planCalculated = false;
+        if (!PersistAndRender(state =>
+        {
+            state.Name = _nameInput?.Text?.Trim() ?? string.Empty;
+            state.BirthDate = _birthDateInput?.Text?.Trim() ?? string.Empty;
+            state.WeightKg = ParseDouble(_weightInput?.Text, 70, 30, 250);
+            state.HeightCm = ParseDouble(_heightInput?.Text, 170, 120, 230);
+            state.WorkoutMinutes = ParseInt(_workoutMinutesInput?.Text, 30, 0, 300);
+            state.CoffeeCups = ParseInt(_coffeeCupsInput?.Text, 0, 0, 12);
+            state.AlcoholServings = ParseInt(_alcoholServingsInput?.Text, 0, 0, 12);
+            state.Sex = GetSexKey(_sexSpinner?.SelectedItemPosition ?? 0);
+            state.Activity = GetActivityKey(_activitySpinner?.SelectedItemPosition ?? 1);
+            state.Climate = GetClimateKey(_climateSpinner?.SelectedItemPosition ?? 1);
+            state.SweatLevel = GetSweatKey(_sweatSpinner?.SelectedItemPosition ?? 1);
+            state.BodySignal = GetBodySignalKey(_bodySignalSpinner?.SelectedItemPosition ?? 1);
+            state.Dosha = GetDoshaKey(_doshaSpinner?.SelectedItemPosition ?? 0);
+            state.IsPregnantOrBreastfeeding = _pregnancyCheckbox?.Checked ?? false;
+            state.HasKidneyCondition = _kidneyCheckbox?.Checked ?? false;
+            state.HasHeartCondition = _heartCheckbox?.Checked ?? false;
+            state.HasFluidRestriction = _fluidRestrictionCheckbox?.Checked ?? false;
+            planCalculated = state.UpdateRecommendation().PlanCalculated;
+        })) return;
         HydrateInputs();
-        PersistAndRender();
-        Toast.MakeText(this, "Odporucanie vypocitane.", ToastLength.Short)?.Show();
+        Toast.MakeText(this, planCalculated
+            ? "Orientacny odhad pouzity."
+            : "Odhad sa nepouzil. Ulozeny ciel a plan zostali zachovane.", ToastLength.Long)?.Show();
     }
 
     private void ScheduleReminders()
     {
         var mode = _reminderModeSpinner?.SelectedItemPosition ?? 2;
+        var start = TimeSpan.Zero;
+        var end = TimeSpan.Zero;
+        var count = 0;
         if (mode == 1 && !TimeSpan.TryParseExact(_eveningTimeInput?.Text, @"hh\:mm",
             System.Globalization.CultureInfo.InvariantCulture, out _))
         {
@@ -340,24 +441,29 @@ public class MainActivity : Activity
         }
         if (mode == 0)
         {
-            if (!TimeSpan.TryParseExact(_manualStartInput?.Text, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var start) ||
-                !TimeSpan.TryParseExact(_manualEndInput?.Text, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var end) || end <= start ||
-                !int.TryParse(_manualRemindersInput?.Text, out var count) || count < 1 || count > 16)
+            if (!TimeSpan.TryParseExact(_manualStartInput?.Text, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out start) ||
+                !TimeSpan.TryParseExact(_manualEndInput?.Text, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out end) || end <= start ||
+                !int.TryParse(_manualRemindersInput?.Text, out count) || count < 1 || count > 16)
             {
                 Toast.MakeText(this, "Zadaj casy HH:mm, koniec neskor ako zaciatok a 1 az 16 pripomienok.", ToastLength.Long)?.Show();
                 return;
             }
-            _state.StartTime = start.ToString(@"hh\:mm");
-            _state.EndTime = end.ToString(@"hh\:mm");
-            _state.RemindersPerDay = count;
-            EnsureSchedule();
         }
-        _state.RemindersEnabled = mode != 2;
-        _state.EveningReminder = mode == 1;
-        _state.NextReminderUtc = 0;
-        if (mode == 1) _state.EveningReminderTime = _eveningTimeInput!.Text!;
+        if (!PersistAndRender(state =>
+        {
+            if (mode == 0)
+            {
+                state.StartTime = start.ToString(@"hh\:mm");
+                state.EndTime = end.ToString(@"hh\:mm");
+                state.RemindersPerDay = count;
+                state.Schedule = HydrationCalculator.BuildSchedule(state.StartTime, state.EndTime, count);
+            }
+            state.RemindersEnabled = mode != 2;
+            state.EveningReminder = mode == 1;
+            state.NextReminderUtc = 0;
+            if (mode == 1) state.EveningReminderTime = _eveningTimeInput!.Text!;
+        })) return;
         if (_state.RemindersEnabled) RequestNotificationPermissionIfNeeded();
-        PersistAndRender();
         Toast.MakeText(this, "Nastavenie upozorneni ulozene.", ToastLength.Short)?.Show();
     }
 
@@ -367,13 +473,15 @@ public class MainActivity : Activity
         foreach (var input in new[] { _manualRemindersInput, _manualStartInput, _manualEndInput })
             if (input is not null) input.Visibility = mode == 0 ? ViewStates.Visible : ViewStates.Gone;
         if (_eveningTimeInput is not null) _eveningTimeInput.Visibility = mode == 1 ? ViewStates.Visible : ViewStates.Gone;
+        foreach (var id in new[] { Resource.Id.manualRemindersInputLabel, Resource.Id.manualStartInputLabel, Resource.Id.manualEndInputLabel })
+            FindViewById<TextView>(id)!.Visibility = mode == 0 ? ViewStates.Visible : ViewStates.Gone;
+        FindViewById<TextView>(Resource.Id.eveningTimeInputLabel)!.Visibility = mode == 1 ? ViewStates.Visible : ViewStates.Gone;
         FindViewById<Button>(Resource.Id.enableNotificationsButton)!.Visibility = mode == 2 ? ViewStates.Gone : ViewStates.Visible;
     }
 
     private void CancelReminders(bool showToast = true)
     {
-        _state.RemindersEnabled = false;
-        PersistAndRender();
+        if (!PersistAndRender(state => state.RemindersEnabled = false)) return;
         if (showToast) Toast.MakeText(this, "Pripomienky vypnute.", ToastLength.Short)?.Show();
     }
 
@@ -390,24 +498,21 @@ public class MainActivity : Activity
             return;
         }
 
-        _state.ResetForToday();
-        EnsureSchedule();
-
         _consumedText.Text = $"{_state.ConsumedMl} ml";
         _goalText.Text = $"{_state.GoalMl} ml";
 
         var progress = _state.GoalMl > 0 ? (int)Math.Min(100, Math.Round(_state.ConsumedMl * 100d / _state.GoalMl)) : 0;
         _progressBar.Progress = progress;
+        _progressBar.ContentDescription = $"Dnes zaznamenane {_state.ConsumedMl} ml z ciela {_state.GoalMl} ml, {progress} percent.";
         _progressText.Text = $"{progress} % denneho ciela";
         _nextReminderText.Text = GetNextReminderLabel();
+        FindViewById<TextView>(Resource.Id.todayDateText)!.Text =
+            DateTime.Now.ToString("dddd d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("sk-SK"));
 
-        var recommendedGoal = _state.RecommendedGoalMl > 0 ? _state.RecommendedGoalMl : _state.GoalMl;
-        var recommendedSchedule = _state.RecommendedRemindersPerDay > 0 ? _state.RecommendedRemindersPerDay : _state.RemindersPerDay;
-
-        _recommendedGoalText.Text = $"{recommendedGoal} ml";
-        _recommendedScheduleText.Text = $"{recommendedSchedule}x denne";
+        _recommendedGoalText.Text = _state.RecommendedGoalMl > 0 ? $"{_state.RecommendedGoalMl} ml" : "Bez odhadu";
+        _recommendedScheduleText.Text = _state.RecommendedRemindersPerDay > 0 ? $"{_state.RecommendedRemindersPerDay}x denne" : "Bez odhadu";
         _elementProfileText.Text = string.IsNullOrWhiteSpace(_state.ElementProfile)
-            ? "Vzduch 20 % | Ohen 20 % | Voda 20 % | Zem 20 % | Priestor 20 %"
+            ? "Ilustracny profil nie je vytvoreny."
             : _state.ElementProfile;
         _notesText.Text = string.IsNullOrWhiteSpace(_state.RecommendationNotes)
             ? "Vypln dotaznik a appka pripravi orientacny wellness plan hydratacie."
@@ -416,7 +521,7 @@ public class MainActivity : Activity
             ? "Tu sa po vypocte objavi rozpis, z coho sa vysledok sklada."
             : _state.RecommendationBreakdown;
         _safetyText.Text = string.IsNullOrWhiteSpace(_state.SafetyMessage)
-            ? "Bezpecnostne upozornenia sa zobrazia po vyplneni rizikovych faktorov."
+            ? "Appka nepotvrdzuje vhodnost denneho ciela. Pri oznacenom zdravotnom obmedzeni automaticky odhad ciel neprepise."
             : _state.SafetyMessage;
 
         var doseMl = _state.Schedule.Count > 0 ? (int)Math.Round((double)_state.GoalMl / _state.Schedule.Count) : 0;
@@ -426,7 +531,7 @@ public class MainActivity : Activity
             : string.Join(System.Environment.NewLine, displayedSchedule.Select((time, index) =>
                 $"Kontrola pitia okolo {time}"));
         _reminderStrategyText.Text = string.IsNullOrWhiteSpace(_state.ActiveReminderSummary)
-            ? "Pripomienky su zatial fixne podla rezimu. Po spusteni planu appka vytvori adaptivny notifikacny plan."
+            ? "Vyber rezim v casti Upozornenia a uloz nastavenie. Plan respektuje denny rozsah a zaznamenany objem."
             : _state.ActiveReminderSummary;
 
         var stats7 = _state.CalculateStats(7);
@@ -440,28 +545,36 @@ public class MainActivity : Activity
         _dayPartText.Text = BuildDayPartText(stats30.DayParts);
     }
 
-    private void PersistAndRender()
+    private bool PersistAndRender(Action<AppState>? change = null, bool preservePending = true)
     {
-        _state.ResetForToday();
-        ReminderScheduler.Refresh(this, _state);
-        Render();
-
-        if (_preferences is not null)
+        if (_preferences is null || _storageUnavailable) return false;
+        try
         {
-            AppStateStorage.Save(_preferences, _state);
+            _state = AppStateStorage.Update(_preferences, state =>
+            {
+                state.ResetForToday();
+                change?.Invoke(state);
+                state.Schedule = HydrationCalculator.BuildSchedule(state.StartTime, state.EndTime, state.RemindersPerDay);
+                ReminderScheduler.Refresh(this, state, preservePending);
+            });
+            Render();
+            return true;
         }
-    }
-
-    private void EnsureSchedule()
-    {
-        _state.Schedule = HydrationCalculator.BuildSchedule(_state.StartTime, _state.EndTime, _state.RemindersPerDay);
+        catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
+        {
+            _storageUnavailable = true;
+            StorageRecovery.Show(this);
+            return false;
+        }
     }
 
     private string GetNextReminderLabel()
     {
-        return _state.NextReminderUtc > 0
-            ? DateTimeOffset.FromUnixTimeMilliseconds(_state.NextReminderUtc).LocalDateTime.ToString("dd.MM HH:mm")
-            : "Vypnute / nenaplanovane";
+        if (!_state.RemindersEnabled) return "Vypnuté";
+        if (_state.NextReminderUtc <= 0) return "Neplánovaná";
+        var next = DateTimeOffset.FromUnixTimeMilliseconds(_state.NextReminderUtc).LocalDateTime;
+        var day = next.Date == DateTime.Today ? "Dnes" : next.Date == DateTime.Today.AddDays(1) ? "Zajtra" : next.ToString("dd.MM.");
+        return $"{day} o {next:HH:mm}";
     }
 
     private string GetLegacyReminderLabel()
@@ -487,7 +600,7 @@ public class MainActivity : Activity
 
     private void RequestNotificationPermissionIfNeeded()
     {
-        if (Build.VERSION.SdkInt < BuildVersionCodes.Tiramisu)
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
         {
             return;
         }
@@ -500,7 +613,7 @@ public class MainActivity : Activity
 
     private void CreateNotificationChannel()
     {
-        if (Build.VERSION.SdkInt < BuildVersionCodes.O)
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
         {
             return;
         }
@@ -551,11 +664,6 @@ public class MainActivity : Activity
         return double.TryParse(value?.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
             ? Math.Clamp(parsed, min, max)
             : fallback;
-    }
-
-    private static string NormalizeTime(string? value, string fallback)
-    {
-        return TimeSpan.TryParse(value, out var time) ? time.ToString(@"hh\:mm") : fallback;
     }
 
     private static string GetSexKey(int selectedIndex) => selectedIndex switch

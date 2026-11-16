@@ -2,9 +2,20 @@ namespace DrinkWater.Android;
 
 public static class HydrationCalculator
 {
-    public static HydrationRecommendation Generate(AppState state)
+    public static HydrationRecommendation Generate(AppState state, DateTime? localNow = null)
     {
-        var age = CalculateAge(state.BirthDate);
+        if (state.HasFluidRestriction || state.HasKidneyCondition || state.HasHeartCondition)
+        {
+            return new HydrationRecommendation(
+                state.GoalMl, state.RemindersPerDay, state.Schedule.ToList(),
+                "Elementovy profil sa pri tomto vypocte nevytvara.",
+                "Automaticky odhad sa nepouzil. Ulozeny ciel a casovy plan zostali zachovane.",
+                $"Ponechany ulozeny ciel: {state.GoalMl} ml. Nejde o novy vypocet ani potvrdenie vhodnosti ciela.",
+                "Mas oznacene obmedzenie tekutin alebo ochorenie obliciek/srdca. Appka pre tieto udaje neurcuje ciel. " +
+                "V manualnom rezime pouzi hodnotu dohodnutu s lekarom; existujuci ciel moze byt aj predvoleny alebo zo starsieho odhadu.",
+                PlanCalculated: false);
+        }
+        var age = CalculateAge(state.BirthDate, (localNow ?? DateTime.Now).Date);
         var bmi = state.WeightKg / Math.Pow(state.HeightCm / 100d, 2);
         var breakdown = new List<string>();
         var safetyNotes = new List<string>();
@@ -16,7 +27,7 @@ public static class HydrationCalculator
         goal += ageAdjustment;
         if (ageAdjustment != 0)
         {
-            breakdown.Add($"+{ageAdjustment} ml vek 55+ a vyssie riziko slabsieho pocitu smadu");
+            breakdown.Add($"+{ageAdjustment} ml vek 55+ (pravidlo orientacneho modelu)");
         }
 
         var activityAdjustment = state.Activity switch
@@ -87,14 +98,6 @@ public static class HydrationCalculator
         }
 
         var finalGoal = Clamp((int)Math.Round(goal / 50d) * 50, 1400, 4500);
-        var hasMedicalRisk = state.HasFluidRestriction || state.HasKidneyCondition || state.HasHeartCondition;
-        if (hasMedicalRisk)
-        {
-            finalGoal = Math.Min(finalGoal, 2500);
-            safetyNotes.Add("Mas oznacene zdravotne obmedzenie tekutin alebo ochorenie obliciek/srdca. Appka preto pouziva opatrny rezim.");
-            safetyNotes.Add("Pri tychto stavoch nema appka nahradzat lekarom nastavene limity tekutin.");
-        }
-
         if (age < 18)
         {
             safetyNotes.Add("Pre osoby pod 18 rokov je tento model len orientacny a nie je to pediatricke odporucanie.");
@@ -108,13 +111,13 @@ public static class HydrationCalculator
             System.Environment.NewLine,
             [
                 $"{(string.IsNullOrWhiteSpace(state.Name) ? "Pouzivatel" : state.Name)} ma orientacny ciel {finalGoal} ml denne rozdeleny do {reminders} davok.",
-                "Hlavny objem vody je pocitany zo zdravotne relevantnych faktorov: vaha, aktivita, trening, potenie, klima, kofein a alkohol.",
-                $"Wellness vrstva {state.Dosha}/{state.BodySignal} a elementovy profil sluzia ako doplnkova personalizacia, nie ako hlavny vedecky vypocet."
+                "Ide o orientacny odhad podla pravidiel aplikacie. Koeficienty modelu nie su klinicky overene a neurcuju zdravotnu potrebu tekutin.",
+                $"Wellness profil {state.Dosha}/{state.BodySignal} a elementove percenta su ilustracne, nie meranie zdravia. Objem ciela neovplyvnuju."
             ]);
 
         var breakdownText = string.Join(System.Environment.NewLine, breakdown);
         var safetyText = safetyNotes.Count == 0
-            ? "Bezpecnostny status: bez oznacenych rizikovych obmedzeni. Aj tak ide o orientacny model, nie lekarske odporucanie."
+            ? "Zdravotne obmedzenia neboli oznacene. To nepotvrdzuje vhodnost vypocitaneho ciela; ide o orientacny odhad."
             : string.Join(System.Environment.NewLine, safetyNotes);
 
         return new HydrationRecommendation(
@@ -248,14 +251,13 @@ public static class HydrationCalculator
         };
     }
 
-    private static int CalculateAge(string birthDate)
+    private static int CalculateAge(string birthDate, DateTime today)
     {
         if (!DateTime.TryParse(birthDate, out var dob))
         {
             return 30;
         }
 
-        var today = DateTime.Today;
         var age = today.Year - dob.Year;
         if (dob.Date > today.AddYears(-age))
         {
@@ -277,6 +279,7 @@ public sealed record HydrationRecommendation(
     string ElementProfile,
     string Notes,
     string Breakdown,
-    string SafetyMessage);
+    string SafetyMessage,
+    bool PlanCalculated = true);
 
 public sealed record ElementProfile(int Air, int Fire, int Water, int Earth, int Space);
