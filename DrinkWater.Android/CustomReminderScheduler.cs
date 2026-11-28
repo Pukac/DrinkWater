@@ -14,12 +14,13 @@ public static class CustomReminderScheduler
     private static ISharedPreferences Prefs(Context context) =>
         context.GetSharedPreferences(ReminderScheduler.Preferences, FileCreationMode.Private)!;
 
-    public static void TryRefresh(Context context, bool preservePending = true)
+    public static bool TryRefresh(Context context, bool preservePending = true)
     {
-        try { Refresh(context, preservePending); }
+        try { Refresh(context, preservePending); return true; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
             global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo obnovit: " + ex.GetType().Name);
+            return false;
         }
     }
 
@@ -27,7 +28,7 @@ public static class CustomReminderScheduler
     {
         var reminders = new CustomReminderStore(context).Load();
         var prefs = Prefs(context);
-        var previous = JsonSerializer.Deserialize<Dictionary<string, long>>(prefs.GetString(DueKey, "{}")!) ?? [];
+        var previous = ReadDue(prefs);
         var signatures = JsonSerializer.Deserialize<Dictionary<string, string>>(prefs.GetString("custom_reminder_signatures", "{}")!) ?? [];
         var currentSignatures = reminders.ToDictionary(r => r.Id, r => JsonSerializer.Serialize(r));
         var due = new Dictionary<string, long>();
@@ -37,7 +38,7 @@ public static class CustomReminderScheduler
             var next = CustomReminderPlan.Next(reminder, now);
             if (next.HasValue) due[reminder.Id] = next.Value.ToUnixTimeMilliseconds();
             if (preservePending && reminder.Enabled && signatures.GetValueOrDefault(reminder.Id) == currentSignatures[reminder.Id] &&
-                previous.TryGetValue(reminder.Id, out var pending) &&
+                previous.TryGetValue(reminder.Id, out var pending) && CustomReminderPlan.IsValidDue(pending) &&
                 DateTimeOffset.FromUnixTimeMilliseconds(pending).LocalDateTime.Date >= now.LocalDateTime.Date)
                 due[reminder.Id] = pending;
         }
@@ -71,27 +72,36 @@ public static class CustomReminderScheduler
     {
         var prefs = Prefs(context);
         if (intent.Action != Action || intent.GetStringExtra("generation") != prefs.GetString("custom_reminder_generation", "")) return;
+        var due = ReadDue(prefs);
+        if (due.Values.Any(timestamp => !CustomReminderPlan.IsValidDue(timestamp)))
+        {
+            Refresh(context, preservePending: false);
+            return;
+        }
         var reminders = new CustomReminderStore(context).Load();
-        var due = JsonSerializer.Deserialize<Dictionary<string, long>>(prefs.GetString(DueKey, "{}")!) ?? [];
         var now = DateTimeOffset.Now;
-        var ready = reminders.Where(r => r.Enabled && due.TryGetValue(r.Id, out var time) && time <= now.ToUnixTimeMilliseconds()).ToList();
-        foreach (var reminder in ready)
+        var ready = reminders
+            .Where(r => r.Enabled && due.TryGetValue(r.Id, out var time) && time <= now.ToUnixTimeMilliseconds())
+            .Select(r => (Reminder: r, Due: due[r.Id])).ToList();
+        foreach (var (reminder, _) in ready)
         {
             var next = CustomReminderPlan.Next(reminder, now);
             if (next.HasValue) due[reminder.Id] = next.Value.ToUnixTimeMilliseconds();
             else due.Remove(reminder.Id);
         }
         // Persist advancement before showing notifications, so duplicate broadcasts cannot show them twice.
-        var previous = JsonSerializer.Deserialize<Dictionary<string, long>>(prefs.GetString(DueKey, "{}")!) ?? [];
         SaveAndSchedule(context, due);
         if (!ReminderScheduler.CanNotify(context)) return;
-        foreach (var reminder in ready)
+        foreach (var (reminder, timestamp) in ready)
         {
             // Do not present yesterday's missed reminder as a current one.
-            if (DateTimeOffset.FromUnixTimeMilliseconds(previous[reminder.Id]).LocalDateTime.Date != now.LocalDateTime.Date) continue;
+            if (DateTimeOffset.FromUnixTimeMilliseconds(timestamp).LocalDateTime.Date != now.LocalDateTime.Date) continue;
             Show(context, reminder);
         }
     }
+
+    private static Dictionary<string, long> ReadDue(ISharedPreferences prefs) =>
+        JsonSerializer.Deserialize<Dictionary<string, long>>(prefs.GetString(DueKey, "{}") ?? "{}") ?? [];
 
     private static void Show(Context context, CustomReminder reminder)
     {
@@ -114,13 +124,16 @@ public static class CustomReminderScheduler
 [BroadcastReceiver(Enabled = true, Exported = false)]
 public sealed class CustomReminderReceiver : BroadcastReceiver
 {
-    public override void OnReceive(Context? context, Intent? intent)
+    public override async void OnReceive(Context? context, Intent? intent)
     {
         if (context is null || intent is null) return;
-        try { CustomReminderScheduler.Receive(context, intent); }
+        var app = context.ApplicationContext ?? context;
+        var pending = GoAsync();
+        try { await AppWork.Run(() => CustomReminderScheduler.Receive(app, intent)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
             global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo spracovat: " + ex.GetType().Name);
         }
+        finally { pending?.Finish(); }
     }
 }

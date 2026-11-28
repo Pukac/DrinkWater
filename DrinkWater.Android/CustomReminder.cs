@@ -55,6 +55,9 @@ public sealed class CustomReminder
 
 public static class CustomReminderPlan
 {
+    public static bool IsValidDue(long timestamp) =>
+        timestamp > 0 && timestamp <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+
     // Calendar days preserve the selected local time across daylight-saving changes.
     public static DateTimeOffset? Next(CustomReminder reminder, DateTimeOffset now, TimeZoneInfo? timeZone = null)
     {

@@ -6,7 +6,6 @@ public static class AppStateStorage
 {
     public static AppStateStore Open(ISharedPreferences preferences) => new(new AndroidPreferences(preferences));
     public static AppState Load(ISharedPreferences preferences) => Open(preferences).Load();
-    public static AppState Update(ISharedPreferences preferences, Action<AppState> change) => Open(preferences).Update(change);
 
     private sealed class AndroidPreferences(ISharedPreferences preferences) : IStatePreferences
     {

@@ -41,6 +41,11 @@ internal static class StorageChecks
         var screen = new AppStateStore(prefs);
         var receiver = new AppStateStore(prefs);
         var staleScreen = screen.Load();
+        var readOnlyRollover = screen.Load();
+        readOnlyRollover.ResetForToday(localNow: now.AddDays(1));
+        check(readOnlyRollover.ConsumedMl == 0 && readOnlyRollover.LastTrackedDate == "2026-11-16" &&
+            screen.Load().ConsumedMl == 500 && prefs.Commits == 0,
+            "A date rollover for display refreshes the snapshot without persisting tab navigation");
         check(receiver.RecordNotificationDrink("synthetic-token", _ => { }, now)?.ConsumedMl == 750,
             "Notification adds a dose to the latest stored data");
         var updated = screen.Update(state => { state.RemindersEnabled = true; state.NextReminderUtc = 0; });
@@ -113,6 +118,38 @@ internal static class StorageChecks
                 "Recovery export preserves original text, including invalid/empty/null data, without a write");
         }
 
+        var importPrefs = Seed(Snapshot(initial));
+        var export = WaterBackup.From(initial);
+        export.CustomReminders = [new CustomReminder {
+            Title = "Synthetic reminder", Times = ["08:00"], Days = [DayOfWeek.Monday]
+        }];
+        importPrefs.Values[AppStateStore.CustomRemindersKey] = Snapshot(export.CustomReminders);
+        var beforeImport = Snapshot(importPrefs.Values);
+        foreach (var field in new[] { "Format", "Version", "History", "CustomReminders" })
+        {
+            var incomplete = JsonNode.Parse(BackupFile.Serialize(export))!.AsObject();
+            incomplete.Remove(field);
+            using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(incomplete.ToJsonString()));
+            Reject(() => new AppStateStore(importPrefs).Restore(BackupFile.Read(input), false, now),
+                "Import rejects missing " + field);
+            check(importPrefs.Commits == 0 && Snapshot(importPrefs.Values) == beforeImport,
+                "Rejecting an incomplete backup preserves history, custom reminders and action token");
+        }
+        var wrongVersion = JsonNode.Parse(BackupFile.Serialize(export))!.AsObject();
+        wrongVersion["Version"] = "2";
+        using (var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(wrongVersion.ToJsonString())))
+            Reject(() => BackupFile.Read(input), "Import rejects a nonnumeric backup version");
+
+        using (var cancellation = new CancellationTokenSource())
+        using (var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(BackupFile.Serialize(export))))
+        {
+            cancellation.Cancel();
+            var cancelled = false;
+            try { BackupFile.Read(input, cancellation.Token); }
+            catch (OperationCanceledException) { cancelled = true; }
+            check(cancelled && input.Position == 0, "A cancelled backup import leaves the stream unread");
+        }
+
         var failed = Seed(Snapshot(initial));
         var failedStore = new AppStateStore(failed);
         var failedBefore = Snapshot(failed.Values);
@@ -122,9 +159,23 @@ internal static class StorageChecks
         check(failedBefore == Snapshot(failed.Values) && failed.Commits == 0,
             "Rejected mutations leave the stored state unchanged");
         failed.FailWrites = true;
-        IoFailure(() => failedStore.Update(state => state.AddConsumed(250, now)), "Commit failure is reported to the caller");
-        IoFailure(() => failedStore.RecordNotificationDrink("synthetic-token", _ => { }, now),
+        var applied = 0;
+        IoFailure(() => failedStore.Update(state => state.AddConsumed(250, now), _ => applied++),
+            "Commit failure is reported to the caller");
+        IoFailure(() => failedStore.RecordNotificationDrink("synthetic-token", _ => { }, now, _ => applied++),
             "A failed notification commit is not reported as successful");
+        check(applied == 0, "A failed commit cannot apply alarms for either logging entry point");
+        var synchronized = Seed(Snapshot(initial));
+        var synchronizedStore = new AppStateStore(synchronized);
+        var durableMlWhenApplying = 0;
+        var tokenGoneWhenApplying = false;
+        synchronizedStore.RecordNotificationDrink("synthetic-token", _ => { }, now, _ =>
+        {
+            durableMlWhenApplying = synchronizedStore.Load().ConsumedMl;
+            tokenGoneWhenApplying = !synchronized.Contains(AppStateStore.DrinkTokenKey);
+        });
+        check(durableMlWhenApplying == 750 && tokenGoneWhenApplying,
+            "Notification dose and token consumption are committed before applying the alarm");
         check(failed.Values[AppStateStore.DrinkTokenKey] == "synthetic-token",
             "The commit contract contains both state and token, with no earlier token-only write");
 

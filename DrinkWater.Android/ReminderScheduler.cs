@@ -12,81 +12,98 @@ public static class ReminderScheduler
          context.CheckSelfPermission("android.permission.POST_NOTIFICATIONS") == Permission.Granted) &&
         ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.AreNotificationsEnabled() == true;
 
-    public static void Refresh(Context context, AppState state, bool preservePending = true)
+    internal static (AppState State, bool AlarmSynced) Update(Context context,
+        Action<AppState, DateTime>? change = null, bool preservePending = true, bool preserveEveningPending = true)
     {
-        var alarms = (AlarmManager?)context.GetSystemService(Context.AlarmService);
-        if (alarms is null) return;
-        // Cancel the old multi-alarm schedule as well as the current single alarm.
-        for (var i = 0; i < 16; i++)
+        var alarmSynced = false;
+        var now = DateTimeOffset.Now;
+        var prefs = context.GetSharedPreferences(Preferences, FileCreationMode.Private)!;
+        var state = AppStateStorage.Open(prefs).Update(current =>
         {
-            var old = PendingIntent.GetBroadcast(context, i,
-                new Intent(context, typeof(ReminderReceiver)).SetAction(ReminderReceiver.ActionReminder),
-                PendingIntentFlags.NoCreate | PendingIntentFlags.Immutable);
-            if (old is null) continue;
-            alarms.Cancel(old);
-            old.Cancel();
-        }
+            current.ResetForToday(localNow: now.LocalDateTime);
+            change?.Invoke(current, now.LocalDateTime);
+            Plan(current, now, current.RemindersEnabled && CanNotify(context), preservePending, preserveEveningPending);
+        }, committed => alarmSynced = TryApply(context, committed));
+        return (state, alarmSynced);
+    }
+
+    internal static void Plan(AppState state, DateTimeOffset instant, bool canNotify, bool preservePending,
+        bool preserveEveningPending = true)
+    {
         var previousReminderUtc = state.NextReminderUtc;
         state.ActiveReminderSchedule = [];
         state.NextReminderUtc = 0;
-        if (!state.RemindersEnabled || !CanNotify(context))
+        if (!state.RemindersEnabled || !canNotify)
         {
             state.ActiveReminderSummary = state.RemindersEnabled
                 ? "Povol upozornenia v nastaveniach telefonu."
                 : "Pripomienky su vypnute.";
-            ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
             return;
         }
-        var now = DateTime.Now;
+        var now = instant.LocalDateTime;
         if (state.EveningReminder)
         {
+            DateTime? pending = preserveEveningPending && previousReminderUtc > 0
+                ? DateTimeOffset.FromUnixTimeMilliseconds(previousReminderUtc).LocalDateTime : null;
             var nextEvening = EveningReminderPlan.Next(now, state.EveningReminderTime,
-                state.ConsumedMl >= state.GoalMl, state.LastEveningReminderDate);
+                state.ConsumedMl >= state.GoalMl, state.LastEveningReminderDate, pending);
             if (nextEvening is null)
             {
                 state.ActiveReminderSummary = "Nastav cas vecerneho upozornenia vo formate HH:mm.";
                 return;
             }
             var evening = nextEvening.Value;
-            // Keep a same-day alarm pending if Android delayed its delivery while the app was opened.
-            if (previousReminderUtc > 0 && state.ConsumedMl < state.GoalMl)
-            {
-                var previous = DateTimeOffset.FromUnixTimeMilliseconds(previousReminderUtc).LocalDateTime;
-                if (previous.ToString("HH:mm") == state.EveningReminderTime &&
-                    EveningReminderPlan.IsDue(now, previous, state.LastEveningReminderDate))
-                    evening = previous;
-            }
-            if (state.ConsumedMl >= state.GoalMl)
-                ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
             state.NextReminderUtc = new DateTimeOffset(evening).ToUnixTimeMilliseconds();
             state.ActiveReminderSchedule = [evening.ToString("HH:mm")];
             state.ActiveReminderSummary = $"Vecerna kontrola {evening:dd.MM HH:mm}. Pri splnenom cieli sa nezobrazi. Android moze cas posunut.";
-            Schedule(context, alarms, state.NextReminderUtc);
             return;
         }
-        var next = DaytimeReminderPlan.Next(DateTimeOffset.Now, state.StartTime, state.EndTime,
+        var next = DaytimeReminderPlan.Next(instant, state.StartTime, state.EndTime,
             state.RemindersPerDay, state.ConsumedMl >= state.GoalMl, previousReminderUtc, preservePending);
         if (!next.HasValue)
         {
             state.ActiveReminderSummary = "Nastav koniec rezimu neskor ako zaciatok v rovnakom dni.";
             return;
         }
-        if (state.ConsumedMl >= state.GoalMl)
-            ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
         var localNext = next.Value.LocalDateTime;
         state.NextReminderUtc = next.Value.ToUnixTimeMilliseconds();
         state.ActiveReminderSchedule = [localNext.ToString("HH:mm")];
         state.ActiveReminderSummary = $"Dalsia kontrola {localNext:dd.MM HH:mm}. Po zapise vody sa odlozi; po splneni ciela az na dalsi den. Android moze cas posunut.";
-        Schedule(context, alarms, state.NextReminderUtc);
     }
 
-    private static void Schedule(Context context, AlarmManager alarms, long nextReminderUtc)
+    internal static bool TryApply(Context context, AppState state)
     {
-        var pending = PendingIntent.GetBroadcast(context, 0,
-            new Intent(context, typeof(ReminderReceiver)).SetAction(ReminderReceiver.ActionReminder),
-            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-        if (pending is not null)
-            alarms.SetAndAllowWhileIdle(AlarmType.RtcWakeup, nextReminderUtc, pending);
+        try
+        {
+            var alarms = (AlarmManager?)context.GetSystemService(Context.AlarmService)
+                ?? throw new InvalidOperationException("Alarm service is unavailable.");
+            using var intent = new Intent(context, typeof(ReminderReceiver)).SetAction(ReminderReceiver.ActionReminder);
+            var shouldSchedule = state.NextReminderUtc > 0;
+            // Remove the superseded multi-alarm schedule. Scheduling the current identity replaces its old term.
+            for (var i = shouldSchedule ? 1 : 0; i < 16; i++)
+            {
+                using var old = PendingIntent.GetBroadcast(context, i, intent,
+                    PendingIntentFlags.NoCreate | PendingIntentFlags.Immutable);
+                if (old is null) continue;
+                alarms.Cancel(old);
+                old.Cancel();
+            }
+            if (shouldSchedule)
+            {
+                using var pending = PendingIntent.GetBroadcast(context, 0, intent,
+                    PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)
+                    ?? throw new InvalidOperationException("Alarm intent is unavailable.");
+                alarms.SetAndAllowWhileIdle(AlarmType.RtcWakeup, state.NextReminderUtc, pending);
+            }
+            if (!shouldSchedule || state.ConsumedMl >= state.GoalMl)
+                ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
+            return true;
+        }
+        catch (Exception ex) when (ex is Java.Lang.Exception or InvalidOperationException)
+        {
+            global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo pouzit: " + ex.GetType().Name);
+            return false;
+        }
     }
 }
 
@@ -94,23 +111,27 @@ public static class ReminderScheduler
 [IntentFilter(new[] { Intent.ActionBootCompleted, Intent.ActionMyPackageReplaced, Intent.ActionTimeChanged, Intent.ActionTimezoneChanged })]
 public class RestoreRemindersReceiver : BroadcastReceiver
 {
-    public override void OnReceive(Context? context, Intent? intent)
+    public override async void OnReceive(Context? context, Intent? intent)
     {
         if (context is null) return;
-        var prefs = context.GetSharedPreferences(ReminderScheduler.Preferences, FileCreationMode.Private)!;
+        var app = context.ApplicationContext ?? context;
+        var preservePending = intent?.Action != Intent.ActionTimeChanged && intent?.Action != Intent.ActionTimezoneChanged;
+        var pending = GoAsync();
         try
         {
-            AppStateStorage.Update(prefs, state =>
+            await AppWork.Run(() =>
             {
-                state.ResetForToday();
-                ReminderScheduler.Refresh(context, state, preservePending:
-                    intent?.Action != Intent.ActionTimeChanged && intent?.Action != Intent.ActionTimezoneChanged);
+                try { ReminderScheduler.Update(app, preservePending: preservePending, preserveEveningPending: preservePending); }
+                catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
+                {
+                    global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo obnovit: " + ex.GetType().Name);
+                }
+                CustomReminderScheduler.TryRefresh(app, preservePending: false);
             });
         }
-        catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
+        finally
         {
-            global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo obnovit: " + ex.GetType().Name);
+            pending?.Finish();
         }
-        CustomReminderScheduler.TryRefresh(context, preservePending: false);
     }
 }

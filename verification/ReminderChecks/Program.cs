@@ -24,11 +24,25 @@ Check(EveningReminderPlan.IsDue(today.AddHours(21), today.AddHours(20), ""), "De
 Check(!EveningReminderPlan.IsDue(today.AddHours(19), today.AddHours(20), ""), "Early delivery");
 Check(!EveningReminderPlan.IsDue(today.AddHours(21), today.AddHours(20), "2026-10-12"), "Duplicate delivery");
 Check(!EveningReminderPlan.IsDue(today.AddDays(1), today.AddHours(20), ""), "Stale previous-day delivery");
+var delayedEvening = today.AddHours(20);
+var afterEvening = today.AddHours(21);
+Check(EveningReminderPlan.Next(afterEvening, "20:00", false, "", delayedEvening) == delayedEvening,
+    "Logging below the goal keeps the delayed evening slot eligible for delivery today");
+Check(EveningReminderPlan.Next(afterEvening, "20:00", true, "", delayedEvening) == delayedEvening.AddDays(1),
+    "Logging up to the goal supersedes the delayed evening slot");
+Check(EveningReminderPlan.Next(afterEvening, "20:00", false, "2026-10-12", delayedEvening) == delayedEvening.AddDays(1),
+    "An already shown evening reminder cannot be kept pending");
+Check(EveningReminderPlan.Next(afterEvening, "19:00", false, "", delayedEvening) == today.AddDays(1).AddHours(19),
+    "Changing the configured time invalidates the previous evening slot");
 var monday = new DateTime(2026, 10, 12);
 CustomReminder Reminder() => new() { Title = "Vitamin D", Times = ["20:00", "08:00"], Days = Enum.GetValues<DayOfWeek>().ToList() };
 var custom = Reminder();
 custom.Validate();
 Check(LocalNext(custom, monday.AddHours(7)) == monday.AddHours(8), "Unsorted times choose earliest");
+Check(CustomReminderPlan.IsValidDue(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds()),
+    "A representable upcoming custom reminder timestamp can be restored");
+Check(!CustomReminderPlan.IsValidDue(long.MaxValue) && !CustomReminderPlan.IsValidDue(long.MinValue) &&
+    !CustomReminderPlan.IsValidDue(0), "Corrupted custom reminder timestamps are rejected before conversion");
 Check(LocalNext(custom, monday.AddHours(8)) == monday.AddHours(20), "Boundary advances to evening");
 Check(LocalNext(custom, monday.AddHours(21)) == monday.AddDays(1).AddHours(8), "Next day");
 custom.Enabled = false;

@@ -195,6 +195,9 @@ standardny cas, jedno upozornenie). Porovnavaju sa aj UTC okamihy, aby
 sa termin nestratil pri otvoreni medzi prvym a druhym vyskytom hodiny.
 
 JSON zaloha verzie 2 obsahuje aj vlastne pripomienky a ich poznamky.
+Pri importe musi zaloha obsahovat format, verziu a historiu. Pri verzii 2
+musi obsahovat aj zoznam vlastnych pripomienok. Chybajuce polia import odmietne
+pred potvrdenim obnovy.
 Obnova nahradi oba zoznamy a vsetky pripomienky vypne. Zaloha verzie 1
 sa da nacitat, ale kedze vlastne pripomienky neobsahuje, ich zoznam vymaze.
 CSV nadalej obsahuje iba pitnu historiu.

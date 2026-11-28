@@ -24,27 +24,30 @@ public sealed class AppStateStore(IStatePreferences preferences)
         lock (Gate) return ReadState();
     }
 
-    public AppState Update(Action<AppState> change)
+    public AppState Update(Action<AppState> change, Action<AppState>? afterCommit = null)
     {
         lock (Gate)
         {
             var state = ReadState();
             change(state);
             CommitState(state);
+            afterCommit?.Invoke(state);
             return state;
         }
     }
 
-    public AppState? RecordNotificationDrink(string? token, Action<AppState> reschedule, DateTime? localNow = null)
+    public AppState? RecordNotificationDrink(string? token, Action<AppState> plan, DateTime? localNow = null,
+        Action<AppState>? afterCommit = null)
     {
         lock (Gate)
         {
             if (string.IsNullOrEmpty(token) || preferences.GetString(DrinkTokenKey) != token) return null;
             var state = ReadState();
             state.AddConsumed(250, localNow);
-            reschedule(state);
+            plan(state);
             // Recording the dose and consuming its token are one preferences commit.
             CommitState(state, new Dictionary<string, string?> { [DrinkTokenKey] = null });
+            afterCommit?.Invoke(state);
             return state;
         }
     }

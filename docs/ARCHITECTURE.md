@@ -17,6 +17,7 @@ flowchart TB
         Views[InsightsActivity and CustomRemindersActivity]
         Domain[AppState and HydrationCalculator]
         Plans[DaytimeReminderPlan / EveningReminderPlan / CustomReminderPlan]
+        Work[AppWork - serial background queue]
         Store[AppStateStore / AppStateStorage / CustomReminderStore]
         Recovery[StorageRecovery - explicit recovery and retry]
         Prefs[(Private SharedPreferences)]
@@ -25,20 +26,20 @@ flowchart TB
         Backup[BackupActivity / BackupFile / WaterBackup]
         Main --> Domain
         Main --> Guide
-        Main --> Store
+        Main --> Work
         Main --> Recovery
-        Main --> Scheduler
         Views --> Store
         Views --> Recovery
         Views --> Domain
-        Views --> Scheduler
+        Views --> Work
         Store <--> Prefs
         Scheduler --> Plans
         Scheduler <--> Prefs
-        Receivers --> Scheduler
-        Receivers --> Store
+        Receivers --> Work
         Receivers <--> Prefs
-        Backup --> Store
+        Backup --> Work
+        Work --> Store
+        Work --> Scheduler
         Recovery --> Backup
     end
     subgraph AndroidOS[Android system boundary]
@@ -82,7 +83,10 @@ reminders; it excludes questionnaire fields and alarm tokens. User-written notes
 can still be sensitive. A chosen file provider can synchronize exports to a cloud
 independently of the system backup opt-out.
 
-`AppStateStore` reloads, validates, changes and commits state under a process-wide
+`AppWork` orders Android state writes and alarm application from activities and
+receivers on a background queue. Document-provider I/O runs separately, so a slow
+provider does not occupy the state queue. `AppStateStore` reloads, validates,
+changes and commits state under a process-wide
 lock shared by screens, water receivers and restore. No caller saves a detached
 screen snapshot. Only an absent state key means first run; malformed or inconsistent
 stored data raises an error without writing defaults. Main/Insights show a recovery
@@ -119,8 +123,13 @@ bottom navigation bar. `MainActivity` switches their visibility; only Today cont
 the current totals and quick logging. History owns summaries and the detailed
 `InsightsActivity` entry, Profile owns the optional questionnaire/results, and More
 owns the goal, reminder settings and backup/custom-reminder entry points. Switching
-destinations refreshes displayed state without saving form drafts. The selected
-destination is retained in Android instance state. This is view navigation within
+destinations renders the current in-memory state without writing or touching alarms.
+A date change triggers a read-only refresh of that snapshot.
+History statistics are computed on demand in the background. The selected
+destination and form baselines are retained in Android instance state. The
+active screen receives state committed by the water reminder receiver. A resume
+refresh only updates fields without unsaved edits. The custom reminder editor saves a
+small draft in instance state and reopens it after recreation. This is view navigation within
 the existing activity, with no new storage layer or cross-app synchronization.
 
 The next-reminder status spans the full card width. Summary cards stack for narrow
@@ -146,13 +155,13 @@ sequenceDiagram
         Main-->>User: Recovery screen and explicit retry
     else Valid state
         Main->>State: Reset local day and apply requested settings
-        Main->>Plan: Refresh schedule
+        Main->>Plan: Compute desired schedule
+        Main->>State: Commit state and desired schedule
         alt Off or notifications blocked
             Plan->>OS: Cancel alarm and visible water notification
         else Enabled
             Plan->>OS: Schedule one inexact alarm
         end
-        Main->>State: Commit state
     end
     Note over Main,Plan: Resume preserves a valid pending daytime term. Logging or plan edits recalculate it.
     OS->>Receiver: Reminder broadcast, possibly delayed
@@ -160,6 +169,7 @@ sequenceDiagram
     Receiver->>Receiver: Check due time, daily window, goal and permission
     Receiver->>Plan: Advance delivered term
     Receiver->>State: Save next term
+    Receiver->>OS: Apply committed term
     alt Reminder eligible
         Receiver->>State: Store one-use action token
         Receiver->>OS: Show notification with logging action
@@ -169,6 +179,7 @@ sequenceDiagram
             Receiver->>State: Reload valid state, check token, add dose and timestamp
             Receiver->>Plan: Recalculate after logging
             Receiver->>State: Commit dose and token removal together
+            Receiver->>OS: Apply committed term
             Receiver->>OS: Dismiss notification
         else Missing or replaced token
             Receiver->>Receiver: Ignore action
@@ -178,7 +189,8 @@ sequenceDiagram
 
 [ReminderReceiver](../DrinkWater.Android/ReminderReceiver.cs) implements this water
 flow. Custom reminders use a generation token and a persisted map of due UTC
-instants; they display their title/note and never record water. Calendar candidates
+instants; they display their title/note and never record water. Invalid timestamp
+ranges in the runtime cache are recomputed from the stored reminders. Calendar candidates
 resolve missing spring times forward and ambiguous autumn times to the later
 instant. Receivers restore schedules after system events. These paths are wired
 in code and the merged manifest; actual OS delivery, reboot and OEM behavior still
@@ -219,7 +231,11 @@ sequenceDiagram
 ```
 
 [BackupFile](../DrinkWater.Android/BackupFile.cs) applies the same 4 MiB UTF-8 budget
-to JSON import/export. [PrepareRestore](../DrinkWater.Android/WaterBackup.cs) is
+to JSON import/export. A portable backup requires explicit format, version and
+history fields. Version 2 also requires the custom reminder list.
+After the picker creates an export destination, the app completes the write
+across activity recreation.
+[PrepareRestore](../DrinkWater.Android/WaterBackup.cs) is
 tested independently of Android. The commit, picker and OS cancellation are Android
 integration boundaries; a model test does not demonstrate successful device I/O.
 Preferences and AlarmManager do not share a transaction: an error after the commit
