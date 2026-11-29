@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -101,3 +102,12 @@ jobs:
         run: >-
           dotnet run --project verification/DataChecks/DataChecks.csproj -p:TreatWarningsAsErrors=true
           -- --manifest DrinkWater.Android/obj/Debug/net10.0-android/android/AndroidManifest.xml
+      - name: Build Release APK and check packaged permissions
+        run: |
+          dotnet build DrinkWater.Android/DrinkWater.Android.csproj -c Release -t:Package -warnaserror \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print \
+            DrinkWater.Android/bin/Release/net10.0-android/com.companyname.DrinkWater.Android.apk \
+            > "$RUNNER_TEMP/drinkwater-release.xml"
+          dotnet run --project verification/DataChecks/DataChecks.csproj -p:TreatWarningsAsErrors=true \
+            -- --release-manifest "$RUNNER_TEMP/drinkwater-release.xml"

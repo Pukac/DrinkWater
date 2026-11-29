@@ -84,6 +84,50 @@ ako nainštalovaná verzia. Vývojové prostredia môžu používať rôzne kľ�
 Pri chybe `INSTALL_FAILED_UPDATE_INCOMPATIBLE` použi pôvodný vývojový kľúč.
 Odinštalovaním môžeš prísť o históriu. Podpisové kľúče nepatria do repozitára.
 
+### Inštalácia testovacej verzie
+
+Pri priamom stiahnutí APK môže prehliadač alebo Android zobraziť upozornenie
+aj pri podpísanom vydaní. Ponechaj službu Play Protect zapnutú. Ak označí
+aplikáciu za škodlivú, inštaláciu zastav a pošli vydavateľovi presné hlásenie.
+Pri zákaze správcu požiadaj o schválenie aplikácie pre daný telefón alebo
+pracovný profil. [Google Play Protect](https://support.google.com/googleplay/answer/2812853?hl=sk)
+
+Pri prechode z Debug na Release vytvor najprv vo **Viac → Export a záloha histórie**
+zálohu JSON. Android vyžaduje pri aktualizácii rovnaký podpis. Pri odlišnom
+podpise bude potrebné po zálohovaní odinštalovať Debug, nainštalovať Release,
+obnoviť zálohu a znova zapnúť pripomienky. Rozsah zálohy je opísaný
+v [návode k zálohovaniu](#sukromie-a-systemove-zalohovanie).
+
+Pre vydavateľa aplikácie platí nasledujúci postup. Z adresára `DrinkWater.Android`
+zostav Release APK. Použi JDK a Android SDK Build Tools z časti o zostavení.
+Príkazy počítajú s nástrojmi na `PATH` a s existujúcim podpisovým kľúčom
+v súbore určenom premennou `DRINKWATER_KEYSTORE`. Heslo zadáš do výzvy podpisovača.
+
+```powershell
+dotnet build DrinkWater.Android.csproj -c Release -t:Package -warnaserror
+$output = 'bin/Release/net10.0-android'
+zipalign -P 16 -f 4 "$output/com.companyname.DrinkWater.Android.apk" "$output/DrinkWater-aligned.apk"
+apksigner sign --ks $env:DRINKWATER_KEYSTORE --ks-key-alias drinkwater-release --out "$output/DrinkWater-Release.apk" "$output/DrinkWater-aligned.apk"
+apksigner verify --verbose --print-certs "$output/DrinkWater-Release.apk"
+Get-FileHash "$output/DrinkWater-Release.apk" -Algorithm SHA256
+```
+
+Distribuuj overený `DrinkWater-Release.apk` spolu s jeho SHA-256. Podpisovací
+kľúč aj jeho heslo bezpečne zálohuj mimo projektu pre ďalšie aktualizácie.
+Pre vydanie v Google Play sa zostavuje Release AAB pridaním
+`-p:AndroidPackageFormats=aab` do príkazu na zostavenie. Pred nahratím podpíš
+balík nahrávacím kľúčom pre danú aplikáciu. Pozvaní testeri potom inštalujú cez
+Obchod Play. [Podpisovanie vydaní](https://developer.android.com/studio/publish/app-signing)
+· [Interné testovanie](https://support.google.com/googleplay/android-developer/answer/9845334?hl=sk)
+
+Pri prvom nastavení **Play App Signing** vyber import existujúceho podpisovacieho
+kľúča aplikácie a použi šifrovaný prenos podľa pokynov konzoly. Vyber kľúč
+`drinkwater-release`, ktorým je podpísané APK z GitHubu. Tým umožníš aktualizácie
+medzi týmito distribúciami bez odinštalovania. AAB je podpísaný samostatným
+nahrávacím kľúčom `drinkwater-upload`. Pred sprístupnením porovnaj SHA-256
+odtlačok podpisového certifikátu aplikácie v konzole s odtlačkom pri vydaní
+na GitHube. [Správa kľúčov v Google Play](https://support.google.com/googleplay/android-developer/answer/9842756?hl=sk)
+
 <a id="denny-zaznam-a-manualny-rezim"></a>
 
 ## Denný záznam a manuálny plán

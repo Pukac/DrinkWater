@@ -15,6 +15,10 @@ Names and notes you entered keep their original spelling.
 
 ## Android app
 
+Download the signed **DrinkWater-Android.apk** from the [latest Android release](https://github.com/Pukac/DrinkWater/releases/latest).
+If a Debug version is installed, save a JSON backup before switching. See the
+[installation and signing guide](DrinkWater.Android/README.md#inštalácia-testovacej-verzie).
+
 - Daily water goal, quick logging, history and statistics.
 - A persistent bottom bar separates Today, History, Profile and More; the home
   screen contains only today's status and quick logging. More contains the goal,
@@ -131,16 +135,26 @@ The local [Verify workflow](.github/workflows/verify.yml) defines:
 
 - .NET reminder/data and Node regression checks on Windows 2025 and Ubuntu 24.04;
 - locked Playwright installation and its matching Chromium on Ubuntu;
-- an Android Debug APK build with warnings treated as errors and a merged-manifest
-  privacy check on Ubuntu.
+- Android Debug and Release APK builds with warnings treated as errors, a merged-manifest
+  backup check and verification of debugging and permissions in the packaged Release APK on Ubuntu.
 
 It runs on pull requests, main-branch pushes or manual dispatch after the workflow
-has been committed/pushed. Actions are pinned to inspected v6 commit SHAs; the token
-has read-only contents permission and checkout does not retain credentials. No
-release signing secrets, publishing, device installation or artifact upload is
-configured. This is CI configuration, not evidence that a hosted run has passed.
-Runner images, downloads and debug signing keys still vary; this is a reproducible
-verification procedure, not a claim of byte-identical APKs.
+has been committed/pushed. The verification jobs have read-only contents permission.
+
+The [Android release workflow](.github/workflows/android-release.yml) runs the same
+checks for tags such as `android-v1.1.0` before signing. For an update, increment
+`ApplicationVersion` (Android version code) and set `ApplicationDisplayVersion`
+to the tag's numeric version in the Android project. Push the commit to main and
+push the matching tag. The workflow verifies the APK and AAB against their pinned
+certificate fingerprints, checks their manifests, and publishes both files with
+SHA-256 checksums in a GitHub Release.
+
+The tag-restricted GitHub environment `android-release` stores the base64-encoded
+PKCS#12 keystores in `ANDROID_RELEASE_KEYSTORE` and `ANDROID_UPLOAD_KEYSTORE`.
+Their respective passwords are `ANDROID_RELEASE_PASSWORD` and `ANDROID_UPLOAD_PASSWORD`.
+The APK uses the distribution key. The AAB uses the separate Play upload key.
+Keep private backups of both keystores and their passwords. Only the release job
+gets write access to release assets. Google Play rollout is a separate publisher action.
 
 The former build warnings were resolved by analyzer-recognized Android API guards,
 non-chained dialog setup and SP-to-pixel conversion with `TypedValue.ApplyDimension`.

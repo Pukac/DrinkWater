@@ -358,6 +358,19 @@ void CheckManifest(string path)
 }
 CheckManifest(Path.Combine(privacyDir, "AndroidManifest.xml"));
 if (args.Length == 2 && args[0] == "--manifest") CheckManifest(args[1]);
+if (args.Length == 2 && args[0] == "--release-manifest")
+{
+    // Read the manifest decoded from the final APK, including SDK-injected permissions.
+    var manifest = System.Xml.Linq.XDocument.Load(args[1]).Root!;
+    var application = manifest.Element("application")!;
+    Check(((string?)application.Attribute(android + "debuggable") ?? "false") == "false",
+        "Release APK disables Android debugging");
+    var permissions = manifest.Elements()
+        .Where(e => e.Name.LocalName.StartsWith("uses-permission", StringComparison.Ordinal))
+        .Select(e => (string?)e.Attribute(android + "name")).ToHashSet();
+    Check(permissions.SetEquals(["android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"]),
+        "Release APK requests only notification and boot permissions");
+}
 var legacyRules = System.Xml.Linq.XDocument.Load(Path.Combine(privacyDir, "backup_rules.xml")).Root!;
 var modernRules = System.Xml.Linq.XDocument.Load(Path.Combine(privacyDir, "data_extraction_rules.xml")).Root!;
 Check(legacyRules.Name == "full-backup-content" && modernRules.Name == "data-extraction-rules", "Backup XML roots match Android formats");

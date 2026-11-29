@@ -1,0 +1,105 @@
+name: Android release
+
+on:
+  push:
+    tags: ['android-v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  release:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: android-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: microsoft
+          java-version: '21.0.8'
+      - name: Check release tag against main and the app version
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$GITHUB_REF_NAME" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          dotnet workload install android --from-rollback-file eng/android-workload.json
+          version=$(dotnet msbuild DrinkWater.Android/DrinkWater.Android.csproj -getProperty:ApplicationDisplayVersion)
+          test "$GITHUB_REF_NAME" = "android-v$version"
+      - name: Build unsigned APK and Play bundle
+        run: |
+          project=DrinkWater.Android/DrinkWater.Android.csproj
+          sdk=(-p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME")
+          dotnet build "$project" -t:InstallAndroidDependencies "${sdk[@]}" -p:AcceptAndroidSdkLicenses=True
+          mkdir -p "$RUNNER_TEMP/unsigned" dist
+          for format in apk aab; do
+            dotnet build "$project" -c Release -t:Package -warnaserror -p:AndroidPackageFormats="$format" "${sdk[@]}"
+            cp "DrinkWater.Android/bin/Release/net10.0-android/com.companyname.DrinkWater.Android.$format" "$RUNNER_TEMP/unsigned/app.$format"
+          done
+      - name: Sign and verify distribution files
+        env:
+          ANDROID_RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+          ANDROID_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE" | base64 --decode > "$keys/release.p12"
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE" | base64 --decode > "$keys/upload.p12"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=dist/DrinkWater-Android.apk
+          aab=dist/DrinkWater-GooglePlay.aab
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned/app.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$keys/release.p12" --ks-key-alias drinkwater-release \
+            --ks-pass env:ANDROID_RELEASE_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/apk-certs.txt"
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: cfbaa6ab528af0db0b74e6a6fe45acb75c60b55677295b086e3ae2ed5eb75c2c' "$RUNNER_TEMP/apk-certs.txt"
+          jarsigner -keystore "$keys/upload.p12" -storepass:env ANDROID_UPLOAD_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$aab" "$RUNNER_TEMP/unsigned/app.aab" drinkwater-upload
+          jarsigner -verify -strict -keystore "$keys/upload.p12" -storepass:env ANDROID_UPLOAD_PASSWORD "$aab" drinkwater-upload
+          cert=$(keytool -printcert -jarfile "$aab")
+          grep -F 'SHA256: 81:D8:EC:FC:1E:BA:71:4B:F1:5E:35:9E:53:BD:DF:CB:D5:80:FF:56:45:C2:B1:BF:F1:35:CB:71:32:2E:5E:35' <<< "$cert"
+      - name: Verify packaged permissions, bundle structure and checksums
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print dist/DrinkWater-Android.apk > "$RUNNER_TEMP/apk.xml"
+          bundletool=$(dotnet msbuild DrinkWater.Android/DrinkWater.Android.csproj -t:_ResolveMonoAndroidSdks -getProperty:AndroidBundleToolJarPath)
+          java -jar "$bundletool" validate --bundle=dist/DrinkWater-GooglePlay.aab
+          java -jar "$bundletool" dump manifest --bundle=dist/DrinkWater-GooglePlay.aab > "$RUNNER_TEMP/bundle.xml"
+          for manifest in apk bundle; do
+            dotnet run --project verification/DataChecks/DataChecks.csproj -- --release-manifest "$RUNNER_TEMP/$manifest.xml"
+          done
+          cd dist
+          sha256sum DrinkWater-Android.apk DrinkWater-GooglePlay.aab > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Publish the verified GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$tag" --verify-tag --draft --title "DrinkWater ${tag#android-v} for Android" \
+              --notes-file eng/android-release-notes.md
+          fi
+          gh release upload "$tag" dist/DrinkWater-Android.apk dist/DrinkWater-GooglePlay.aab dist/SHA256SUMS --clobber
+          gh release edit "$tag" --draft=false
