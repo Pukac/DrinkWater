@@ -1,33 +1,39 @@
+using System.Globalization;
+using static DrinkWater.Android.DomainText;
+
 namespace DrinkWater.Android;
 
 public static class HydrationCalculator
 {
-    public static HydrationRecommendation Generate(AppState state, DateTime? localNow = null)
+    public static HydrationRecommendation Generate(AppState state, DateTime? localNow = null) =>
+        Generate(state, CalculateAge(state.BirthDate, (localNow ?? DateTime.Now).Date), useSavedEstimate: false);
+
+    // Profile answers are committed only when the user explicitly submits the questionnaire.
+    // Rendering an earlier result uses its original age and saved numbers, even after a manual plan edit.
+    internal static HydrationRecommendation Generate(AppState state, int age, bool useSavedEstimate)
     {
         if (state.HasFluidRestriction || state.HasKidneyCondition || state.HasHeartCondition)
         {
             return new HydrationRecommendation(
-                state.GoalMl, state.RemindersPerDay, state.Schedule.ToList(),
-                "Elementovy profil sa pri tomto vypocte nevytvara.",
-                "Automaticky odhad sa nepouzil. Ulozeny ciel a casovy plan zostali zachovane.",
-                $"Ponechany ulozeny ciel: {state.GoalMl} ml. Nejde o novy vypocet ani potvrdenie vhodnosti ciela.",
-                "Mas oznacene obmedzenie tekutin alebo ochorenie obliciek/srdca. Appka pre tieto udaje neurcuje ciel. " +
-                "V manualnom rezime pouzi hodnotu dohodnutu s lekarom; existujuci ciel moze byt aj predvoleny alebo zo starsieho odhadu.",
+                useSavedEstimate ? state.RecommendedGoalMl : state.GoalMl,
+                useSavedEstimate ? state.RecommendedRemindersPerDay : state.RemindersPerDay,
+                state.Schedule.ToList(),
+                new RecommendationText(Get("RestrictedProfile"), Get("RestrictedNotes"),
+                    Get("RestrictedBreakdown", useSavedEstimate ? state.RecommendedGoalMl : state.GoalMl), Get("RestrictedSafety")),
                 PlanCalculated: false);
         }
-        var age = CalculateAge(state.BirthDate, (localNow ?? DateTime.Now).Date);
         var bmi = state.WeightKg / Math.Pow(state.HeightCm / 100d, 2);
         var breakdown = new List<string>();
         var safetyNotes = new List<string>();
 
         var goal = state.WeightKg * 30d;
-        breakdown.Add($"Zaklad podla vahy: {Math.Round(state.WeightKg * 30d)} ml");
+        breakdown.Add(Get("BaseWeight", Math.Round(state.WeightKg * 30d)));
 
         var ageAdjustment = age >= 55 ? 150 : 0;
         goal += ageAdjustment;
         if (ageAdjustment != 0)
         {
-            breakdown.Add($"+{ageAdjustment} ml vek 55+ (pravidlo orientacneho modelu)");
+            breakdown.Add(Get("AgeFactor", ageAdjustment));
         }
 
         var activityAdjustment = state.Activity switch
@@ -39,14 +45,14 @@ public static class HydrationCalculator
         goal += activityAdjustment;
         if (activityAdjustment != 0)
         {
-            breakdown.Add($"+{activityAdjustment} ml celkova denno-denna aktivita");
+            breakdown.Add(Get("ActivityFactor", activityAdjustment));
         }
 
         var workoutAdjustment = (int)Math.Round(state.WorkoutMinutes * 4d);
         goal += workoutAdjustment;
         if (workoutAdjustment != 0)
         {
-            breakdown.Add($"+{workoutAdjustment} ml trening alebo pohyb ({state.WorkoutMinutes} min)");
+            breakdown.Add(Get("WorkoutFactor", workoutAdjustment, state.WorkoutMinutes));
         }
 
         var sweatAdjustment = state.SweatLevel switch
@@ -58,7 +64,7 @@ public static class HydrationCalculator
         goal += sweatAdjustment;
         if (sweatAdjustment != 0)
         {
-            breakdown.Add($"+{sweatAdjustment} ml miera potenia");
+            breakdown.Add(Get("SweatFactor", sweatAdjustment));
         }
 
         var climateAdjustment = state.Climate switch
@@ -68,66 +74,66 @@ public static class HydrationCalculator
             _ => -100
         };
         goal += climateAdjustment;
-        breakdown.Add($"{FormatSigned(climateAdjustment)} ml klima a okolita teplota");
+        breakdown.Add(Get("ClimateFactor", climateAdjustment));
 
         var coffeeAdjustment = state.CoffeeCups * 60;
         goal += coffeeAdjustment;
         if (coffeeAdjustment != 0)
         {
-            breakdown.Add($"+{coffeeAdjustment} ml kava a kofein ({state.CoffeeCups}x)");
+            breakdown.Add(Get("CoffeeFactor", coffeeAdjustment, state.CoffeeCups));
         }
 
         var alcoholAdjustment = state.AlcoholServings * 120;
         goal += alcoholAdjustment;
         if (alcoholAdjustment != 0)
         {
-            breakdown.Add($"+{alcoholAdjustment} ml alkohol ({state.AlcoholServings}x)");
+            breakdown.Add(Get("AlcoholFactor", alcoholAdjustment, state.AlcoholServings));
         }
 
         if (state.IsPregnantOrBreastfeeding)
         {
             goal += 300;
-            breakdown.Add("+300 ml tehotenstvo alebo dojcenie");
-            safetyNotes.Add("Pri tehotenstve alebo dojceni ber odporucanie ako orientacne a dolaď ho so svojim lekarom.");
+            breakdown.Add(Get("PregnancyFactor"));
+            safetyNotes.Add(Get("PregnancyAdvice"));
         }
 
         if (bmi >= 28)
         {
             goal += 100;
-            breakdown.Add("+100 ml vyssia telesna zataz");
+            breakdown.Add(Get("BodyFactor"));
         }
 
-        var finalGoal = Clamp((int)Math.Round(goal / 50d) * 50, 1400, 4500);
+        var finalGoal = useSavedEstimate ? state.RecommendedGoalMl : Clamp((int)Math.Round(goal / 50d) * 50, 1400, 4500);
         if (age < 18)
         {
-            safetyNotes.Add("Pre osoby pod 18 rokov je tento model len orientacny a nie je to pediatricke odporucanie.");
+            safetyNotes.Add(Get("ChildAdvice"));
         }
 
-        var reminders = Clamp((int)Math.Round(finalGoal / 280d), 5, 12);
+        var reminders = useSavedEstimate ? state.RecommendedRemindersPerDay : Clamp((int)Math.Round(finalGoal / 280d), 5, 12);
         var schedule = BuildSchedule("07:30", "20:30", reminders);
         var profile = BuildElementProfile(state);
 
         var notes = string.Join(
             System.Environment.NewLine,
             [
-                $"{(string.IsNullOrWhiteSpace(state.Name) ? "Pouzivatel" : state.Name)} ma orientacny ciel {finalGoal} ml denne rozdeleny do {reminders} davok.",
-                "Ide o orientacny odhad podla pravidiel aplikacie. Koeficienty modelu nie su klinicky overene a neurcuju zdravotnu potrebu tekutin.",
-                $"Wellness profil {state.Dosha}/{state.BodySignal} a elementove percenta su ilustracne, nie meranie zdravia. Objem ciela neovplyvnuju."
+                string.IsNullOrWhiteSpace(state.Name) ? Get("EstimateLine", finalGoal, reminders) :
+                    Get("NamedEstimateLine", state.Name, finalGoal, reminders),
+                Get("ModelLimits"),
+                Get("Wellness", Get(state.Dosha switch { "vata" => "Vata", "pitta" => "Pitta", "kapha" => "Kapha", _ => "Mixed" }),
+                    Get(state.BodySignal switch { "dry" => "Dry", "heated" => "Heated", "heavy" => "Heavy", _ => "Balanced" }))
             ]);
 
         var breakdownText = string.Join(System.Environment.NewLine, breakdown);
         var safetyText = safetyNotes.Count == 0
-            ? "Zdravotne obmedzenia neboli oznacene. To nepotvrdzuje vhodnost vypocitaneho ciela; ide o orientacny odhad."
+            ? Get("NoRestrictions")
             : string.Join(System.Environment.NewLine, safetyNotes);
 
         return new HydrationRecommendation(
             finalGoal,
             reminders,
             schedule,
-            $"Vzduch {profile.Air}% | Ohen {profile.Fire}% | Voda {profile.Water}% | Zem {profile.Earth}% | Priestor {profile.Space}%",
-            notes,
-            breakdownText,
-            safetyText);
+            new RecommendationText(Get("Elements", profile.Air, profile.Fire, profile.Water, profile.Earth, profile.Space),
+                notes, breakdownText, safetyText));
     }
 
     public static List<string> BuildSchedule(string startTime, string endTime, int remindersPerDay)
@@ -235,7 +241,7 @@ public static class HydrationCalculator
 
     private static ElementProfile DeriveBirthInfluence(string birthDate)
     {
-        if (!DateTime.TryParse(birthDate, out var date))
+        if (!TryBirthDate(birthDate, out var date))
         {
             return new ElementProfile(0, 0, 0, 0, 0);
         }
@@ -251,9 +257,9 @@ public static class HydrationCalculator
         };
     }
 
-    private static int CalculateAge(string birthDate, DateTime today)
+    internal static int CalculateAge(string birthDate, DateTime today)
     {
-        if (!DateTime.TryParse(birthDate, out var dob))
+        if (!TryBirthDate(birthDate, out var dob))
         {
             return 30;
         }
@@ -267,19 +273,23 @@ public static class HydrationCalculator
         return age;
     }
 
+    // The original Slovak form accepted dates typed with dots as well as the documented ISO date.
+    private static bool TryBirthDate(string value, out DateTime date) =>
+        DateTime.TryParseExact(value, ["yyyy-MM-dd", "d.M.yyyy", "d. M. yyyy"], CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces, out date) ||
+        DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
     private static int Clamp(int value, int min, int max) => Math.Min(max, Math.Max(min, value));
 
-    private static string FormatSigned(int value) => value >= 0 ? $"+{value}" : value.ToString();
 }
 
 public sealed record HydrationRecommendation(
     int GoalMl,
     int RemindersPerDay,
     List<string> Schedule,
-    string ElementProfile,
-    string Notes,
-    string Breakdown,
-    string SafetyMessage,
+    RecommendationText Text,
     bool PlanCalculated = true);
 
 public sealed record ElementProfile(int Air, int Fire, int Water, int Earth, int Space);
+
+public sealed record RecommendationText(string ElementProfile, string Notes, string Breakdown, string SafetyMessage);

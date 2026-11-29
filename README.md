@@ -8,6 +8,11 @@ or [run the PWA locally](#original-pwa-prototype). The two implementations have
 separate data and capabilities. [Current architecture and event sequences](docs/ARCHITECTURE.md)
 show storage, permissions, backup boundaries and offline behavior.
 
+Both apps open in English on first launch, including on a Slovak phone or browser.
+Use **SK / EN** at the top of the screen to switch immediately. Each app remembers
+its own choice. Your goal, logged drinks and reminder times carry across languages.
+Names and notes you entered keep their original spelling.
+
 ## Android app
 
 - Daily water goal, quick logging, history and statistics.
@@ -40,11 +45,10 @@ calculation retains the stored goal and time plan instead of applying an estimat
 The retained goal may be a default or an earlier estimate; it is not endorsed as
 medically appropriate. See the Android guide for manual settings and limitations.
 
-Android recommendation text is versioned separately from the saved plan. Loading
-an older/unrecognized text format discards only its derived numbers, element profile
-and messages. The UI shows **Bez odhadu** and explains the removal; it does not
-calculate a replacement goal or alter the profile, intake history or alarm state.
-The sanitized result is persisted by the next normal state update, not by a read.
+Android can display an estimate saved by the previous Slovak version in either
+language. It uses the numbers from the submitted questionnaire even if you later
+set a different manual goal. Unsupported, older estimate formats still show the
+localized empty state and an explanation. The saved plan and history are preserved.
 
 See [Android documentation](DrinkWater.Android/README.md) and
 [hydration reminder settings](DrinkWater.Android/REMINDERS.md).
@@ -86,6 +90,16 @@ stubs are used. It uses fixed
 local timestamps and synthetic data; it does not change the system clock.
 UI, notification delivery, reboot recovery and backup file-picker behavior require
 validation on an Android device.
+
+To repeat the language check on a disposable Android emulator, install the APK,
+leave the app in English and run the following in PowerShell. Supply the serial
+from `adb devices` and, if needed, the path to `adb.exe` with `-Adb`.
+The test logs one 250 ml drink, switches with an unsaved profile name, restarts
+the app and checks the language and intake after switching back.
+
+```powershell
+./verification/AndroidLanguage/Test-Language.ps1 -Serial emulator-5554
+```
 
 ### Toolchain and CI
 
@@ -139,7 +153,7 @@ so domain regressions do not depend on the machine's current date.
 
 ## Original PWA prototype
 
-The root `index.html`, `app.js`, `styles.css`, `manifest.json`, `sw.js` and
+The root `index.html`, `app.js`, `styles.css`, `manifest.json`, `manifest-sk.json`, `sw.js` and
 `icon.svg` contain the browser prototype. It has its own local data and logic;
 the Android fixes and JSON backup format do not apply to it.
 
@@ -151,7 +165,7 @@ node verification/PwaChecks/serve.mjs
 
 Open [the local PWA](http://127.0.0.1:4173). Stop the server with Ctrl+C.
 Set the process-local `PORT` variable to use another port. This server binds only
-to loopback and serves only the six public PWA files (plus the root HTML alias),
+to loopback and serves only the seven public PWA files (plus the root HTML alias),
 so Git metadata and Android sources are not exposed. No .NET build or npm runtime
 dependencies are needed. Service workers require localhost or HTTPS;
 opening `index.html` directly as a file does not verify offline functionality.
@@ -230,7 +244,7 @@ node --test verification/PwaChecks/app.test.mjs
 ```
 
 It executes the actual app script with a synthetic clock, DOM, storage and timers.
-It covers local midnight/DST, stale callbacks, plan edits/Stop/reload, literal text
+It covers language switching, old Slovak estimates, local midnight/DST, stale callbacks, plan edits/Stop/reload, literal text
 rendering, invalid plans and storage failures. It also covers worker/desktop delivery,
 unsupported constructors, API/permission errors and asynchronous Stop/stale-delivery
 races. It does not verify a browser engine.
@@ -251,8 +265,9 @@ installed Chromium browser executable. For the same browser as CI, run
 set `PWA_BROWSER_CHANNEL=chromium` in the current process. Linux CI adds `--with-deps`
 to install browser OS dependencies. Dependency/browser installation downloads files;
 the test script itself does not. It starts a disposable loopback server and temporary asset copy, then checks
-real DOM forms, midnight logging, timer state, raw/stored HTML injection, a 390-pixel
-  viewport, migration from the v1 worker, online app-only updates, offline shell/icon
+real DOM forms, language switching with unsaved inputs and pending reminders,
+midnight logging, timer state, raw/stored HTML injection, a 390-pixel
+viewport, migration from the v1 worker, online app-only updates, offline language switching
 and restricted server routes. It cleans up the browser, server and temporary copy.
 The notification checks use a real active worker registration with injected API
 responses, including a constructor that throws as on mobile. They verify inline

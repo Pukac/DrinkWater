@@ -28,11 +28,18 @@ function boot(iso, saved, brokenStorage = false, apis = {}) {
     static now() { return clock; }
   }
   const storage = { value: typeof saved === "string" ? saved : saved ? JSON.stringify(saved) : null,
-    getItem() { return this.value; }, setItem(_, value) { if (brokenStorage) throw new Error("quota"); this.value = value; } };
+    language: apis.language ?? null,
+    getItem(item) { return item === key ? this.value : this.language; },
+    setItem(item, value) {
+      if (brokenStorage) throw new Error("quota");
+      if (item === key) this.value = value;
+      else if (item === "drinkwater-ritual-language") this.language = value;
+    } };
   const context = vm.createContext({ Date: ClockDate, console, localStorage: storage,
     navigator: apis.serviceWorker ? { serviceWorker: apis.serviceWorker } : {},
     alert: text => notices.push(text), document: {
-      getElementById: el, createElement: () => new Element(), querySelectorAll: () => [el("water")],
+      documentElement: el("html"), getElementById: el, createElement: () => new Element(),
+      querySelectorAll: selector => selector === ".water-btn" ? [el("water")] : [],
       addEventListener: (event, fn) => { documentEvents[event] = fn; }
     }, window: { Notification: apis.notification, addEventListener: (event, fn) => { windowEvents[event] = fn; },
       setTimeout: (fn, delay) => { timers.set(++id, { fn, at: clock + delay }); return id; },
@@ -51,6 +58,48 @@ test("local midnight on startup, including summer offset", () => {
     assert.equal(app.el("consumedToday").textContent, "0 ml");
     assert.equal(JSON.parse(app.storage.value).lastTrackedDate, iso.slice(0, 10));
   }
+});
+
+test("existing Slovak estimates follow the selected language and retain the original name, goal and custom notes", () => {
+  const iso = "2026-11-08T07:00:00+01:00";
+  const saved = {
+    lastTrackedDate: "2026-11-08", goal: 2400, consumed: 330, remindersPerDay: 6, startTime: "09:00", endTime: "21:00",
+    recommendation: { goal: 2100, reminders: 8, elementsLabel: "Vzduch 20% · Ohen 21% · Voda 19% · Zem 20% · Priestor 20%",
+      notes: ["Ľubo ma orientacny ciel 2100 ml denne rozdeleny do 8 davok.",
+        "Ak mas problemy s oblickami, srdcom alebo ti lekar obmedzil tekutiny, tento wellness odhad si treba individualne upravit.",
+        "Vlastná poznámka"] }
+  };
+  const app = boot(iso, saved, false, { language: "unrecognised" });
+  assert.equal(app.el("html").lang, "en");
+  assert.match(app.el("recommendationNotes").textContent, /Ľubo.*2100 ml/);
+  assert.match(app.el("recommendationNotes").textContent, /kidney/);
+  const englishNotes = app.el("recommendationNotes").textContent;
+  assert.match(app.el("elementProfile").textContent, /Fire/);
+  const oldState = app.storage.value;
+  app.click("languageSk");
+  assert.equal(app.storage.language, "sk");
+  assert.equal(app.storage.value, oldState);
+  assert.match(app.el("elementProfile").textContent, /Oheň/);
+  assert.ok(app.el("recommendationNotes").textContent.includes("Vlastná poznámka"));
+  const reopened = boot(iso, oldState, false, { language: app.storage.language });
+  assert.equal(reopened.el("html").lang, "sk");
+  assert.equal(reopened.el("goalToday").textContent, "2400 ml");
+  assert.equal(reopened.el("consumedToday").textContent, "330 ml");
+  reopened.click("languageEn");
+  assert.equal(reopened.el("recommendationNotes").textContent, englishNotes);
+});
+
+test("a failed language preference write still switches the interface for this visit", () => {
+  const app = boot("2026-11-08T07:00:00+01:00", null, true);
+  app.click("languageSk");
+  assert.equal(app.el("html").lang, "sk");
+  assert.equal(app.el("languageSk")["aria-pressed"], "true");
+  assert.ok(app.el("storageStatus").textContent.length > 0);
+  app.click("water");
+  assert.equal(app.el("consumedToday").textContent, "250 ml");
+  app.click("languageEn");
+  assert.equal(app.el("html").lang, "en");
+  assert.match(app.el("storageStatus").textContent, /language preference/);
 });
 test("first drink in open page after midnight belongs to new local day", () => {
   const app = boot("2026-11-07T23:55:00+01:00", { lastTrackedDate: "2026-11-07", consumed: 500 });
@@ -72,10 +121,10 @@ test("plan edit and repeated start replace timers; Stop and reload are explicitl
   app.submit("manualForm"); assert.equal(app.timers.size, 3);
   app.click("startReminders"); assert.equal(app.timers.size, 3);
   stale(); assert.deepEqual(app.notices, []);
-  app.click("stopReminders"); assert.equal(app.timers.size, 0); assert.equal(app.el("nextReminder").textContent, "Vypnute");
+  app.click("stopReminders"); assert.equal(app.timers.size, 0); assert.equal(app.el("nextReminder").textContent, "Off");
   app.submit("manualForm"); assert.equal(app.timers.size, 0);
   const reloaded = boot("2026-11-08T07:00:00+01:00", app.storage.value);
-  assert.equal(reloaded.timers.size, 0); assert.equal(reloaded.el("nextReminder").textContent, "Vypnute");
+  assert.equal(reloaded.timers.size, 0); assert.equal(reloaded.el("nextReminder").textContent, "Off");
 });
 test("timer delivery refreshes next label; suspended reminders do not burst", async () => {
   const app = boot("2026-11-08T07:00:00+01:00"); app.click("startReminders");
@@ -127,7 +176,7 @@ test("mobile delivery uses the active service worker without constructing Notifi
     serviceWorker: { getRegistration: async () => ({ active: {}, showNotification: async (...args) => shown.push(args) }) } });
   app.click("startReminders"); app.now("2026-11-08T08:00:00+01:00");
   await [...app.timers.values()][0].fn();
-  assert.equal(shown.length, 1); assert.equal(shown[0][0], "Cas na vodu");
+  assert.equal(shown.length, 1); assert.equal(shown[0][0], "Time for water");
   assert.ok(shown[0][1].body.includes("08:00")); assert.equal(constructorCalls, 0);
   assert.equal(app.el("nextReminder").textContent, "09:43");
 });
@@ -141,7 +190,7 @@ test("absent/rejected worker and unsupported mobile constructor keep an in-page 
     const app = boot("2026-11-08T07:00:00+01:00", null, false, { notification: MobileNotification, serviceWorker });
     app.click("startReminders"); app.now("2026-11-08T08:00:00+01:00");
     await [...app.timers.values()][0].fn();
-    assert.ok(app.el("actionStatus").textContent.includes("iba v otvorenej stranke"));
+    assert.ok(app.el("actionStatus").textContent.includes("only on this page"));
     assert.equal(app.el("nextReminder").textContent, "09:43"); assert.deepEqual(app.notices, []);
     app.now("2026-11-08T09:43:00+01:00");
     await [...app.timers.values()].find(timer => timer.at === Date.parse("2026-11-08T09:43:00+01:00")).fn();
@@ -166,7 +215,7 @@ test("missing or ungranted notification permission never attempts an OS notifica
     const app = boot("2026-11-08T07:00:00+01:00", null, false, { notification: permission ? NotificationApi : undefined,
       serviceWorker: { getRegistration: async () => { apiCalls++; } } });
     app.click("startReminders"); app.now("2026-11-08T08:00:00+01:00"); await [...app.timers.values()][0].fn();
-    assert.equal(apiCalls, 0); assert.ok(app.el("actionStatus").textContent.includes("iba v otvorenej stranke"));
+    assert.equal(apiCalls, 0); assert.ok(app.el("actionStatus").textContent.includes("only on this page"));
   }
 });
 
@@ -203,7 +252,7 @@ test("pending registration cannot deliver after Stop, plan replacement, day chan
     resolveRegistration({ active: {}, showNotification: async () => { displays++; } });
     await delivery;
     assert.equal(displays, 0); assert.equal(app.el("actionStatus").textContent, status);
-    if (change === "stop") assert.equal(app.el("nextReminder").textContent, "Vypnute");
+    if (change === "stop") assert.equal(app.el("nextReminder").textContent, "Off");
   }
 });
 
@@ -219,8 +268,8 @@ test("worker display rejection after Stop does not fall through to a late deskto
   await entered; app.click("stopReminders"); rejectDisplay(new Error("Late display rejection"));
   await delivery;
   assert.equal(constructorCalls, 0);
-  assert.equal(app.el("actionStatus").textContent, "Pripomienky zastavene.");
-  assert.equal(app.el("nextReminder").textContent, "Vypnute");
+  assert.equal(app.el("actionStatus").textContent, "Reminders stopped.");
+  assert.equal(app.el("nextReminder").textContent, "Off");
 });
 
 test("revoked permission is checked again after an asynchronous registration lookup", async () => {
@@ -235,6 +284,6 @@ test("revoked permission is checked again after an asynchronous registration loo
   resolveRegistration({ active: {}, showNotification: async () => { displays++; } });
   await delivery;
   assert.equal(displays, 0);
-  assert.ok(app.el("actionStatus").textContent.includes("iba v otvorenej stranke"));
+  assert.ok(app.el("actionStatus").textContent.includes("only on this page"));
   assert.equal(app.el("nextReminder").textContent, "09:43");
 });

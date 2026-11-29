@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_brand">DRINKWATER</string>
+    <string name="screen_today">Dnes</string>
+    <string name="screen_today_overview">Dnešný prehľad</string>
+    <string name="screen_logged">Zaznamenané</string>
+    <string name="screen_initial_intake">0 ml</string>
+    <string name="screen_daily_goal">Denný cieľ</string>
+    <string name="screen_initial_goal">2200 ml</string>
+    <string name="screen_initial_progress" formatted="false">0 % denného cieľa</string>
+    <string name="screen_next_reminder">Ďalšia pripomienka</string>
+    <string name="screen_off">Vypnuté</string>
+    <string name="screen_log_water">Zapísať vodu</string>
+    <string name="screen_log_hint">Ťuknutím na množstvo zapíšeš vodu.</string>
+    <string name="screen_add_150">+150 ml</string>
+    <string name="screen_add_250">+250 ml</string>
+    <string name="screen_add_330">+330 ml</string>
+    <string name="screen_add_500">+500 ml</string>
+    <string name="screen_clear_today">Vymazať dnešné záznamy</string>
+    <string name="screen_history_stats">História a štatistiky</string>
+    <string name="screen_recent_days">Posledné dni</string>
+    <string name="screen_water_history">História pitia</string>
+    <string name="screen_open_insights">Podrobné prehľady a grafy</string>
+    <string name="screen_stats_7">Štatistika za 7 dní</string>
+    <string name="screen_stats_30">Štatistika za 30 dní</string>
+    <string name="screen_mini_7">Malý graf za 7 dní</string>
+    <string name="screen_mini_30">Malý graf za 30 dní</string>
+    <string name="screen_streak_trend">Séria splnených cieľov a trend</string>
+    <string name="screen_daily_distribution">Príjem vody podľa časti dňa</string>
+    <string name="screen_estimate_goal">Orientačný odhad denného cieľa</string>
+    <string name="screen_optional_name">Meno (nepovinné)</string>
+    <string name="screen_name_hint">Meno</string>
+    <string name="screen_birth_date">Dátum narodenia (RRRR-MM-DD)</string>
+    <string name="screen_birth_date_hint">Napríklad 1990-05-12</string>
+    <string name="screen_sex">Pohlavie</string>
+    <string name="screen_weight">Hmotnosť (kg)</string>
+    <string name="screen_weight_hint">Hmotnosť v kilogramoch</string>
+    <string name="screen_height">Výška (cm)</string>
+    <string name="screen_height_hint">Výška v centimetroch</string>
+    <string name="screen_exercise">Pohyb denne (minúty)</string>
+    <string name="screen_exercise_hint">Minúty tréningu alebo aktívneho pohybu za deň</string>
+    <string name="screen_activity">Úroveň aktivity</string>
+    <string name="screen_climate">Podnebie</string>
+    <string name="screen_sweat">Miera potenia</string>
+    <string name="screen_caffeinated">Kofeínové nápoje za deň</string>
+    <string name="screen_caffeinated_hint">Počet káv alebo energetických nápojov za deň</string>
+    <string name="screen_alcohol">Alkoholické nápoje za deň</string>
+    <string name="screen_alcohol_hint">Počet alkoholických nápojov za deň</string>
+    <string name="screen_body_signal">Ako sa zvyčajne cítiš</string>
+    <string name="screen_dosha">Ilustračný profil dóš</string>
+    <string name="screen_pregnancy">Tehotenstvo alebo dojčenie</string>
+    <string name="screen_kidney">Ochorenie obličiek</string>
+    <string name="screen_heart">Ochorenie srdca alebo opuchy</string>
+    <string name="screen_restriction">Lekár mi odporučil obmedziť príjem tekutín</string>
+    <string name="screen_calculate_estimate">Vypočítať a použiť odhad</string>
+    <string name="screen_estimate_result">Výsledok výpočtu</string>
+    <string name="screen_initial_schedule">8-krát denne</string>
+    <string name="screen_element_profile">Profil živlov</string>
+    <string name="screen_estimate_notes">Poznámky k odhadu</string>
+    <string name="screen_goal_explanation">Ako vznikol tento odhad</string>
+    <string name="screen_estimate_factors">Rozpis faktorov</string>
+    <string name="screen_estimate_limits">Obmedzenia odhadu</string>
+    <string name="screen_non_clinical">Orientačný model bez klinického overenia</string>
+    <string name="screen_guide">Návod na používanie</string>
+    <string name="screen_manual_plan">Manuálny plán</string>
+    <string name="screen_water_goal">Denný cieľ príjmu vody (ml)</string>
+    <string name="screen_water_goal_hint">Denný cieľ príjmu vody v ml</string>
+    <string name="screen_save_manual">Uložiť manuálny plán</string>
+    <string name="screen_notifications">Upozornenia</string>
+    <string name="screen_reminder_mode">Režim pripomienok</string>
+    <string name="screen_reminder_hint">Vyber režim a ulož ho. Po splnení denného cieľa sa pripomienky pitia prestanú zobrazovať.</string>
+    <string name="screen_evening_time">Večerný čas (HH:mm)</string>
+    <string name="screen_evening_hint">Napríklad 20:00</string>
+    <string name="screen_frequency">Počet pripomienok za deň (1 až 16)</string>
+    <string name="screen_frequency_hint">Počet pripomienok denne</string>
+    <string name="screen_start_time">Začiatok (HH:mm)</string>
+    <string name="screen_start_hint">Napríklad 08:00</string>
+    <string name="screen_end_time">Koniec (HH:mm)</string>
+    <string name="screen_end_hint">Napríklad 20:00</string>
+    <string name="screen_enable_notifications">Povoliť upozornenia</string>
+    <string name="screen_save_reminder_settings">Uložiť nastavenia pripomienok</string>
+    <string name="screen_reminder_strategy">Plán pripomienok</string>
+    <string name="screen_schedule">Harmonogram</string>
+    <string name="screen_more_settings">Ďalšie nastavenia</string>
+    <string name="screen_my_reminders">Moje pripomienky</string>
+    <string name="screen_backup">Export a záloha histórie</string>
+    <string name="screen_phone_notifications">Nastavenia upozornení v telefóne</string>
+    <string name="screen_history">História</string>
+    <string name="screen_profile">Profil</string>
+    <string name="screen_more">Viac</string>
+    <string name="screen_insights_tag">Záznamy o pití</string>
+    <string name="screen_insights_title">Podrobné prehľady</string>
+    <string name="screen_insights_summary">Zhrnutie</string>
+    <string name="screen_days_7">7 dní</string>
+    <string name="screen_days_30">30 dní</string>
+    <string name="screen_chart_7">Graf za 7 dní</string>
+    <string name="screen_chart_30">Graf za 30 dní</string>
+    <string name="screen_trend">Trend</string>
+    <string name="screen_day_parts">Príjem vody podľa časti dňa</string>
+    <string name="screen_back_history">Späť do histórie</string>
+    <string name="screen_code_sk">SK</string>
+    <string name="screen_code_en">EN</string>
+    <string name="screen_language_sk">Slovenčina</string>
+    <string name="screen_language_en">Angličtina</string>
+    <string name="screen_phone_settings_hint">Otvor nastavenia aplikácie v telefóne.</string>
+    <string name="screen_settings">Nastavenia</string>
+    <string name="screen_notifications_allowed">Upozornenia sú povolené.</string>
+    <string name="screen_notifications_denied">Upozornenia neboli povolené.</string>
+    <string name="screen_confirm_clear">Vymazať dnešné záznamy o pití?</string>
+    <string name="screen_clear_message">Vymažú sa dnešné dávky aj ich časy. Záznamy zo starších dní zostanú v histórii.</string>
+    <string name="screen_keep">Ponechať záznamy</string>
+    <string name="screen_clear_today_action">Vymazať dnešok</string>
+    <string name="screen_manual_saved">Manuálny plán je uložený.</string>
+    <string name="screen_estimate_applied">Odhad cieľa a plán sa použili.</string>
+    <string name="screen_estimate_skipped">Odhad sa nepoužil. Uložený cieľ a plán zostali zachované.</string>
+    <string name="screen_invalid_evening">Zadaj večerný čas vo formáte HH:mm (00:00 až 23:59).</string>
+    <string name="screen_invalid_times">Zadaj časy vo formáte HH:mm. Koniec musí byť neskôr ako začiatok. Zvoľ 1 až 16 pripomienok.</string>
+    <string name="screen_notifications_saved">Nastavenia pripomienok sú uložené.</string>
+    <string name="screen_reminders_off">Pripomienky sú vypnuté.</string>
+    <string name="screen_no_estimate">Bez odhadu</string>
+    <string name="screen_no_schedule">Harmonogram zatiaľ nie je vytvorený.</string>
+    <string name="screen_last_7">Posledných 7 dní</string>
+    <string name="screen_last_30">Posledných 30 dní</string>
+    <string name="screen_reminder_sync_failed">Systémové pripomienky sa nepodarilo aktualizovať.</string>
+    <string name="screen_not_scheduled">Nenaplánovaná</string>
+    <string name="screen_tomorrow">Zajtra</string>
+    <string name="screen_none_today">Dnes už žiadna</string>
+    <string name="screen_no_history">Zatiaľ nemáš žiadne záznamy o pití.</string>
+    <string name="screen_morning">ráno</string>
+    <string name="screen_midday">napoludnie</string>
+    <string name="screen_evening">večer</string>
+    <string name="screen_stable">stabilný</string>
+    <string name="screen_progress_accessible">Dnes je zaznamenaných {0} ml z cieľa {1} ml, čiže {2} percent.</string>
+    <string name="screen_progress" formatted="false">{0} % denného cieľa</string>
+    <string name="screen_times_daily">Počet pripomienok denne: {0}</string>
+    <string name="screen_scheduled_check">Kontrola pitia okolo {0}</string>
+    <string name="screen_reminder_at">{0} o {1:HH:mm}</string>
+    <string name="screen_total">Spolu: {0} ml</string>
+    <string name="screen_average_day">Priemer za deň: {0} ml</string>
+    <string name="screen_active_days">Dni so záznamom: {0}/{1}</string>
+    <string name="screen_goal_days">Dni so splneným cieľom: {0}/{1}</string>
+    <string name="screen_consistency" formatted="false">Pravidelnosť: {0} %</string>
+    <string name="screen_goal_streak">Počet dní za sebou so splneným cieľom: {0}</string>
+    <string name="screen_trend_7">Trend za 7 dní: {0}</string>
+    <string name="screen_trend_30">Trend za 30 dní: {0}</string>
+    <string name="screen_morning_intake">Ráno: {0} ml</string>
+    <string name="screen_midday_intake">Napoludnie: {0} ml</string>
+    <string name="screen_evening_intake">Večer: {0} ml</string>
+    <string name="screen_lowest_intake">Najmenej zaznamenanej vody: {0}</string>
+    <string name="screen_trend_up">rastie približne o {0} ml</string>
+    <string name="screen_trend_down">klesá približne o {0} ml</string>
+    <string name="screen_empty">Zatiaľ bez údajov.</string>
+    <string name="screen_morning_window">ráno pred 11:00</string>
+    <string name="screen_midday_window">napoludnie medzi 11:00 a 17:00</string>
+    <string name="screen_evening_window">večer od 17:00</string>
+    <string name="screen_no_timed_entries">Zatiaľ nemáš záznamy s časom. Staršie denné súčty zostávajú v histórii, ale nedajú sa priradiť k časti dňa.</string>
+    <string name="screen_average_explanation">Priemer zahŕňa aj dnešok. Dni bez záznamu sa počítajú ako 0 ml.</string>
+    <string name="screen_lowest_explanation">Najmenej zaznamenanej vody: {0}. Tento údaj opisuje tvoje záznamy. Skutočnú hydratáciu nemeria.</string>
+    <string name="screen_chart_row_goal">{0}: zaznamenaných {1} ml, cieľ {2} ml.</string>
+    <string name="screen_chart_row_no_goal">{0}: zaznamenaných {1} ml, cieľ nebol zaznamenaný.</string>
+    <string name="screen_show_chart">Zobraziť hodnoty grafu ({0})</string>
+    <string name="screen_hide_chart">Skryť hodnoty grafu ({0})</string>
+    <string name="screen_chart_legend">{0} ml · tmavá: vypité, svetlá: cieľ</string>
+    <string name="screen_element_empty">Ilustračný profil zatiaľ nie je vytvorený.</string>
+    <string name="screen_notes_empty">Vyplň dotazník a získaj orientačný odhad denného cieľa a plán.</string>
+    <string name="screen_breakdown_empty">Po výpočte sa tu zobrazia faktory, z ktorých odhad vychádza.</string>
+    <string name="screen_safety_empty">Aplikácia nevie potvrdiť, či je pre teba denný cieľ vhodný. Ak označíš zdravotné obmedzenie, odhad nezmení tvoj uložený cieľ.</string>
+    <string-array name="screen_reminder_mode_options">
+        <item>Pri každom pohári</item>
+        <item>Raz denne večer</item>
+        <item>Vypnuté</item>
+    </string-array>
+    <string-array name="screen_sex_options">
+        <item>Žena</item>
+        <item>Muž</item>
+        <item>Iné</item>
+    </string-array>
+    <string-array name="screen_activity_options">
+        <item>Nízka</item>
+        <item>Stredná</item>
+        <item>Vysoká</item>
+    </string-array>
+    <string-array name="screen_climate_options">
+        <item>Chladné</item>
+        <item>Mierne</item>
+        <item>Horúce</item>
+    </string-array>
+    <string-array name="screen_sweat_options">
+        <item>Nízka</item>
+        <item>Stredná</item>
+        <item>Vysoká</item>
+    </string-array>
+    <string-array name="screen_body_signal_options">
+        <item>Skôr sucho a veľa energie</item>
+        <item>Vyrovnane</item>
+        <item>Skôr horúco</item>
+        <item>Skôr ťažoba a pokoj</item>
+    </string-array>
+    <string-array name="screen_dosha_options">
+        <item>Zmiešaný profil</item>
+        <item>Váta</item>
+        <item>Pitta</item>
+        <item>Kapha</item>
+    </string-array>
+</resources>

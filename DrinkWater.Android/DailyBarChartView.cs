@@ -45,7 +45,8 @@ public class DailyBarChartView : View
         var step = contentWidth / Points.Count;
         var barWidth = step * 0.6f;
         var maxValue = Math.Max(1, Points.Max(point => Math.Max(point.ConsumedMl, point.GoalMl)));
-        canvas.DrawText($"{maxValue} ml | tmave: vypite, svetle: ciel", paddingLeft, 16f * density, _labelPaint);
+        var legend = string.Format(AppLanguage.SelectedCulture, Resources.GetString(Resource.String.screen_chart_legend), maxValue);
+        canvas.DrawText(legend, paddingLeft, 16f * density, _labelPaint);
 
         canvas.DrawLine(paddingLeft, paddingTop + chartHeight, width - paddingRight, paddingTop + chartHeight, _linePaint);
 

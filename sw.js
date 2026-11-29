@@ -1,6 +1,6 @@
 const CACHE_PREFIX = `drinkwater-ritual:${new URL(self.registration.scope).pathname}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./manifest-sk.json", "./icon.svg"];
 const ASSET_URLS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {

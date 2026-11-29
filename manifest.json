@@ -1,18 +1,13 @@
 {
   "name": "DrinkWater Ritual",
   "short_name": "DrinkWater",
+  "lang": "en",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f1e8",
   "theme_color": "#1d7c7a",
-  "description": "Mobilna wellness appka pre hydrataciu, pitny rezim a personalizovane pripomienky.",
+  "description": "Log your water intake, set a daily goal and get reminders while the app is open.",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
     {
       "src": "icon.svg",
       "sizes": "any",

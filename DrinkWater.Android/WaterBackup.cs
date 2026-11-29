@@ -28,7 +28,7 @@ public sealed class WaterBackup
         new ManualPlan(GoalMl, RemindersPerDay, StartTime, EndTime).Validate();
         if (Format != "DrinkWater" || Version is < 1 or > 2 ||
             !Time(EveningReminderTime, out _) || History is null || History.Count > 120)
-            throw new InvalidDataException("Neplatna zaloha.");
+            throw new InvalidDataException(DomainText.Get("BackupInvalid"));
         if (Version == 1) CustomReminders = [];
         CustomReminder.ValidateAll(CustomReminders);
         var dates = new HashSet<string>();
@@ -39,10 +39,10 @@ public sealed class WaterBackup
                 DateTimeStyles.None, out _) || !dates.Add(day.Date) ||
                 day.ConsumedMl < 0 || day.ConsumedMl > 1000000 || day.GoalMl < 500 || day.GoalMl > 5000 ||
                 day.Events is null || day.Events.Count > 5000)
-                throw new InvalidDataException("Neplatny den.");
+                throw new InvalidDataException(DomainText.Get("BackupDayInvalid"));
             if (day.Events.Any(e => e is null || !Time(e.Time, out _) || e.AmountMl <= 0 || e.AmountMl > 1000000) ||
                 day.Events.Sum(e => (long)e.AmountMl) > day.ConsumedMl)
-                throw new InvalidDataException("Neplatne davky.");
+                throw new InvalidDataException(DomainText.Get("BackupEntriesInvalid"));
         }
     }
 
@@ -80,7 +80,7 @@ public sealed class WaterBackup
         state.LastEveningReminderDate = "";
         state.NextReminderUtc = 0;
         state.ActiveReminderSchedule = [];
-        state.ActiveReminderSummary = "Zaloha obnovena. Pripomienky su vypnute.";
+        state.ActiveReminderSummary = string.Empty;
         foreach (var reminder in copy.CustomReminders) reminder.Enabled = false;
         return new BackupRestorePlan(state, copy.CustomReminders);
     }

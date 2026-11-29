@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_brand">DRINKWATER</string>
+    <string name="screen_today">Today</string>
+    <string name="screen_today_overview">Today’s overview</string>
+    <string name="screen_logged">Logged</string>
+    <string name="screen_initial_intake">0 ml</string>
+    <string name="screen_daily_goal">Daily goal</string>
+    <string name="screen_initial_goal">2200 ml</string>
+    <string name="screen_initial_progress" formatted="false">0% of daily goal</string>
+    <string name="screen_next_reminder">Next reminder</string>
+    <string name="screen_off">Off</string>
+    <string name="screen_log_water">Log water</string>
+    <string name="screen_log_hint">Tap an amount to log it.</string>
+    <string name="screen_add_150">+150 ml</string>
+    <string name="screen_add_250">+250 ml</string>
+    <string name="screen_add_330">+330 ml</string>
+    <string name="screen_add_500">+500 ml</string>
+    <string name="screen_clear_today">Clear today’s entries</string>
+    <string name="screen_history_stats">History and statistics</string>
+    <string name="screen_recent_days">Recent days</string>
+    <string name="screen_water_history">Water log</string>
+    <string name="screen_open_insights">Detailed insights and charts</string>
+    <string name="screen_stats_7">7-day statistics</string>
+    <string name="screen_stats_30">30-day statistics</string>
+    <string name="screen_mini_7">7-day mini chart</string>
+    <string name="screen_mini_30">30-day mini chart</string>
+    <string name="screen_streak_trend">Goal streak and trend</string>
+    <string name="screen_daily_distribution">Intake by time of day</string>
+    <string name="screen_estimate_goal">Daily goal estimate</string>
+    <string name="screen_optional_name">Name (optional)</string>
+    <string name="screen_name_hint">Name</string>
+    <string name="screen_birth_date">Date of birth (YYYY-MM-DD)</string>
+    <string name="screen_birth_date_hint">For example, 1990-05-12</string>
+    <string name="screen_sex">Sex</string>
+    <string name="screen_weight">Weight (kg)</string>
+    <string name="screen_weight_hint">Weight in kilograms</string>
+    <string name="screen_height">Height (cm)</string>
+    <string name="screen_height_hint">Height in centimetres</string>
+    <string name="screen_exercise">Daily exercise (minutes)</string>
+    <string name="screen_exercise_hint">Minutes of exercise or active movement per day</string>
+    <string name="screen_activity">Activity level</string>
+    <string name="screen_climate">Climate</string>
+    <string name="screen_sweat">Sweating level</string>
+    <string name="screen_caffeinated">Caffeinated drinks per day</string>
+    <string name="screen_caffeinated_hint">Coffees or energy drinks per day</string>
+    <string name="screen_alcohol">Alcoholic drinks per day</string>
+    <string name="screen_alcohol_hint">Number of alcoholic drinks per day</string>
+    <string name="screen_body_signal">How you usually feel</string>
+    <string name="screen_dosha">Illustrative dosha profile</string>
+    <string name="screen_pregnancy">Pregnant or breastfeeding</string>
+    <string name="screen_kidney">Kidney condition</string>
+    <string name="screen_heart">Heart condition or swelling</string>
+    <string name="screen_restriction">My doctor has limited my fluid intake</string>
+    <string name="screen_calculate_estimate">Calculate and apply estimate</string>
+    <string name="screen_estimate_result">Estimate results</string>
+    <string name="screen_initial_schedule">8 times a day</string>
+    <string name="screen_element_profile">Element profile</string>
+    <string name="screen_estimate_notes">Notes on the estimate</string>
+    <string name="screen_goal_explanation">How the goal was estimated</string>
+    <string name="screen_estimate_factors">Contributing factors</string>
+    <string name="screen_estimate_limits">Limitations of the estimate</string>
+    <string name="screen_non_clinical">Illustrative model without clinical validation</string>
+    <string name="screen_guide">User guide</string>
+    <string name="screen_manual_plan">Manual plan</string>
+    <string name="screen_water_goal">Daily water goal (ml)</string>
+    <string name="screen_water_goal_hint">Daily water goal in ml</string>
+    <string name="screen_save_manual">Save manual plan</string>
+    <string name="screen_notifications">Notifications</string>
+    <string name="screen_reminder_mode">Reminder mode</string>
+    <string name="screen_reminder_hint">Choose a mode and save it. Water reminders stop when you reach your daily goal.</string>
+    <string name="screen_evening_time">Evening time (HH:mm)</string>
+    <string name="screen_evening_hint">For example, 20:00</string>
+    <string name="screen_frequency">Reminders per day (1 to 16)</string>
+    <string name="screen_frequency_hint">Number of reminders per day</string>
+    <string name="screen_start_time">Start time (HH:mm)</string>
+    <string name="screen_start_hint">For example, 08:00</string>
+    <string name="screen_end_time">End time (HH:mm)</string>
+    <string name="screen_end_hint">For example, 20:00</string>
+    <string name="screen_enable_notifications">Allow notifications</string>
+    <string name="screen_save_reminder_settings">Save reminder settings</string>
+    <string name="screen_reminder_strategy">Reminder plan</string>
+    <string name="screen_schedule">Schedule</string>
+    <string name="screen_more_settings">More settings</string>
+    <string name="screen_my_reminders">My reminders</string>
+    <string name="screen_backup">Export and back up history</string>
+    <string name="screen_phone_notifications">Phone notification settings</string>
+    <string name="screen_history">History</string>
+    <string name="screen_profile">Profile</string>
+    <string name="screen_more">More</string>
+    <string name="screen_insights_tag">Water log</string>
+    <string name="screen_insights_title">Detailed insights</string>
+    <string name="screen_insights_summary">Summary</string>
+    <string name="screen_days_7">7 days</string>
+    <string name="screen_days_30">30 days</string>
+    <string name="screen_chart_7">7-day chart</string>
+    <string name="screen_chart_30">30-day chart</string>
+    <string name="screen_trend">Trend</string>
+    <string name="screen_day_parts">Intake by time of day</string>
+    <string name="screen_back_history">Back to history</string>
+    <string name="screen_code_sk">SK</string>
+    <string name="screen_code_en">EN</string>
+    <string name="screen_language_sk">Slovak</string>
+    <string name="screen_language_en">English</string>
+    <string name="screen_phone_settings_hint">Open the app settings on your phone.</string>
+    <string name="screen_settings">Settings</string>
+    <string name="screen_notifications_allowed">Notifications are allowed.</string>
+    <string name="screen_notifications_denied">Notifications were not allowed.</string>
+    <string name="screen_confirm_clear">Clear today’s water log?</string>
+    <string name="screen_clear_message">This will remove today’s entries and their times. Earlier days will stay in your history.</string>
+    <string name="screen_keep">Keep entries</string>
+    <string name="screen_clear_today_action">Clear today</string>
+    <string name="screen_manual_saved">Manual plan saved.</string>
+    <string name="screen_estimate_applied">The estimated goal and schedule have been applied.</string>
+    <string name="screen_estimate_skipped">The estimate was not applied. Your saved goal and plan are unchanged.</string>
+    <string name="screen_invalid_evening">Enter the evening time as HH:mm (00:00 to 23:59).</string>
+    <string name="screen_invalid_times">Enter times as HH:mm, with the end after the start, and choose 1 to 16 reminders.</string>
+    <string name="screen_notifications_saved">Reminder settings saved.</string>
+    <string name="screen_reminders_off">Reminders are off.</string>
+    <string name="screen_no_estimate">No estimate</string>
+    <string name="screen_no_schedule">No schedule yet.</string>
+    <string name="screen_last_7">Last 7 days</string>
+    <string name="screen_last_30">Last 30 days</string>
+    <string name="screen_reminder_sync_failed">Could not update system reminders.</string>
+    <string name="screen_not_scheduled">Not scheduled</string>
+    <string name="screen_tomorrow">Tomorrow</string>
+    <string name="screen_none_today">No more today</string>
+    <string name="screen_no_history">No water logged yet.</string>
+    <string name="screen_morning">morning</string>
+    <string name="screen_midday">midday</string>
+    <string name="screen_evening">evening</string>
+    <string name="screen_stable">stable</string>
+    <string name="screen_progress_accessible">Logged {0} ml today out of a goal of {1} ml, {2} percent.</string>
+    <string name="screen_progress" formatted="false">{0}% of daily goal</string>
+    <string name="screen_times_daily">Reminders per day: {0}</string>
+    <string name="screen_scheduled_check">Check water intake around {0}</string>
+    <string name="screen_reminder_at">{0} at {1:HH:mm}</string>
+    <string name="screen_total">Total: {0} ml</string>
+    <string name="screen_average_day">Daily average: {0} ml</string>
+    <string name="screen_active_days">Days logged: {0}/{1}</string>
+    <string name="screen_goal_days">Days at goal: {0}/{1}</string>
+    <string name="screen_consistency" formatted="false">Consistency: {0}%</string>
+    <string name="screen_goal_streak">Consecutive days at goal: {0}</string>
+    <string name="screen_trend_7">7-day trend: {0}</string>
+    <string name="screen_trend_30">30-day trend: {0}</string>
+    <string name="screen_morning_intake">Morning: {0} ml</string>
+    <string name="screen_midday_intake">Midday: {0} ml</string>
+    <string name="screen_evening_intake">Evening: {0} ml</string>
+    <string name="screen_lowest_intake">Lowest logged intake: {0}</string>
+    <string name="screen_trend_up">up by about {0} ml</string>
+    <string name="screen_trend_down">down by about {0} ml</string>
+    <string name="screen_empty">No data yet.</string>
+    <string name="screen_morning_window">in the morning, before 11:00</string>
+    <string name="screen_midday_window">between 11:00 and 17:00</string>
+    <string name="screen_evening_window">in the evening, from 17:00</string>
+    <string name="screen_no_timed_entries">No entries with times yet. Older daily totals remain in your history, but cannot be assigned to a time of day.</string>
+    <string name="screen_average_explanation">The average includes today and counts days without entries as 0 ml.</string>
+    <string name="screen_lowest_explanation">Lowest logged intake: {0}. This describes your entries and does not measure hydration.</string>
+    <string name="screen_chart_row_goal">{0}: logged {1} ml, goal {2} ml.</string>
+    <string name="screen_chart_row_no_goal">{0}: logged {1} ml, no goal recorded.</string>
+    <string name="screen_show_chart">Show chart values ({0})</string>
+    <string name="screen_hide_chart">Hide chart values ({0})</string>
+    <string name="screen_chart_legend">{0} ml · dark: logged, light: goal</string>
+    <string name="screen_element_empty">No illustrative profile yet.</string>
+    <string name="screen_notes_empty">Complete the questionnaire to estimate a daily goal and plan.</string>
+    <string name="screen_breakdown_empty">After you calculate an estimate, its contributing factors will appear here.</string>
+    <string name="screen_safety_empty">The app cannot confirm that a daily goal is suitable for you. If you select a health restriction, the estimate will leave your saved goal unchanged.</string>
+    <string-array name="screen_reminder_mode_options">
+        <item>Remind me for each drink</item>
+        <item>Once each evening</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="screen_sex_options">
+        <item>Female</item>
+        <item>Male</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="screen_activity_options">
+        <item>Low</item>
+        <item>Moderate</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="screen_climate_options">
+        <item>Cool</item>
+        <item>Temperate</item>
+        <item>Hot</item>
+    </string-array>
+    <string-array name="screen_sweat_options">
+        <item>Low</item>
+        <item>Moderate</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="screen_body_signal_options">
+        <item>Usually dry and energetic</item>
+        <item>Balanced</item>
+        <item>Usually warm</item>
+        <item>Usually heavy and calm</item>
+    </string-array>
+    <string-array name="screen_dosha_options">
+        <item>Mixed profile</item>
+        <item>Vata</item>
+        <item>Pitta</item>
+        <item>Kapha</item>
+    </string-array>
+</resources>

@@ -15,19 +15,19 @@ public static class AppStateStorage
             try { return preferences.GetString(key, null); }
             catch (Java.Lang.ClassCastException ex)
             {
-                throw new InvalidDataException("Ulozena hodnota nema ocakavany typ.", ex);
+                throw new InvalidDataException(DomainText.Get("StorageType"), ex);
             }
         }
 
         public void Commit(IReadOnlyDictionary<string, string?> changes)
         {
-            using var editor = preferences.Edit() ?? throw new IOException("Ulozisko nie je dostupne.");
+            using var editor = preferences.Edit() ?? throw new IOException(DomainText.Get("StorageUnavailable"));
             foreach (var (key, value) in changes)
             {
                 if (value is null) editor.Remove(key);
                 else editor.PutString(key, value);
             }
-            if (!editor.Commit()) throw new IOException("Udaje sa nepodarilo ulozit.");
+            if (!editor.Commit()) throw new IOException(DomainText.Get("StorageWriteFailed"));
         }
     }
 }

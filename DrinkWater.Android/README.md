@@ -1,69 +1,62 @@
 # DrinkWater Ritual Android
 
-Natívna Android appka v `.NET for Android` (`net10.0-android`).
+Natívna aplikácia pre Android vytvorená v .NET for Android (`net10.0-android`).
+Pri prvom spustení sa otvorí v angličtine aj na telefóne nastavenom na slovenčinu.
+Ťuknutím na **SK** vpravo hore prepneš aplikáciu do slovenčiny. Tlačidlom **EN**
+sa vrátiš k angličtine. Aplikácia si voľbu zapamätá aj po zatvorení.
+Návod nižšie používa slovenské názvy ovládacích prvkov.
 
-## Co vie
+<a id="co-vie"></a>
 
-- denny ciel vody a priebezny progres
-- rychle pridavanie 150 / 250 / 330 / 500 ml
-- manualny pitny rezim
-- orientacny odhad ciela podla pravidiel aplikacie a udajov z dotaznika
-- transparentny rozpis faktorov, z ktorych sa ciel sklada
-- zachovanie ulozeneho ciela pri oznacenom obmedzeni tekutin, ochoreni obliciek alebo srdca
-- ilustracny wellness profil `vata/pitta/kapha`, ktory neovplyvnuje objem ciela
-- historia pitia po dnoch
-- 7 a 30 dnove statistiky: priemer, aktivne dni, splneny ciel, konzistentnost
-- lokalne ukladanie nastaveni
-- planovanie Android upozorneni cez `AlarmManager`
+## Čo aplikácia ponúka
 
-## Prve pouzitie
+- Denný cieľ príjmu vody, priebežné plnenie cieľa a rýchly zápis 150, 250, 330 alebo 500 ml.
+- Manuálny plán aj voliteľný odhad cieľa z dotazníka s rozpisom použitých faktorov.
+- Zachovanie uloženého cieľa pri označení obmedzenia tekutín, ochorenia obličiek alebo srdca.
+- Ilustračný profil dóš (váta, pitta, kapha). Profil neovplyvňuje objem cieľa.
+- Históriu pitia podľa dní a štatistiky za 7 a 30 dní vrátane priemeru, aktívnych dní, splnených cieľov a pravidelnosti zapisovania.
+- Miestne uloženie nastavení a plánovanie upozornení cez `AlarmManager`.
 
-Spodna lista prepina styri samostatne stranky. **Dnes** obsahuje iba aktualny
-zaznamenany objem, ciel, dalsiu pripomienku a rychly zapis. **Historia** obsahuje
-statistiky a vstup do podrobnych prehladov. **Profil** obsahuje volitelny dotaznik
-a jeho vysledok. **Viac** obsahuje manualny ciel, upozornenia, vlastne pripomienky,
-zalohy, navod a otvorenie systemovych nastaveni. Lista zostava dostupna pri posuvani
-obsahu. Prepinanie stranok samo neuklada rozpracovany dotaznik; jeho polia
-zostavaju vyplnene pri prepinani, az kym neopustis alebo znovu neotvoris aktivitu.
-Nova sekcia sa otvori od zaciatku. Po obnove aktivity sa zachova vybrana sekcia.
-Pri velkom pisme na uzkom telefone sa navigacia rozlozi do dvoch riadkov.
+<a id="prve-pouzitie"></a>
 
-1. Otvor **Viac** a v casti "Manualny rezim" zadaj svoj denny ciel.
-   Stlac "Ulozit manualny rezim". Rozsah 500 az 5000 ml je technicky limit
-   vstupu, nie zdravotne odporucanie. Orientacny dotaznik je volitelny.
-2. Na stranke **Dnes** zapis vodu tlacidlom napr. "+250 ml". Dnesny sucet a percento ciela
-   sa aktualizuju; upozornenia na zapis nepotrebujes. Pri omyle tlacidlo
-   vymazania dneska po potvrdeni vymaze vsetky dnesne davky, nie iba poslednu.
-3. Vo **Viac**, v casti "Upozornenia", zvol rezim, vypln zobrazene casy a stlac ulozenie
-   nastavenia. Ak Android vyziada povolenie, rozhodni sa v systemovom dialogu.
-   Pri zamietnuti mozes nadalej zapisovat vodu. Dalsi termin je viditelny
-   na hlavnej obrazovke; priblizne alarmy mozu meskat.
-4. "Moje pripomienky" vo **Viac** sluzia na samostatne nazvy/poznamky s casmi a dnami.
-   Nepotvrdzuju uzitie lieku ani nezapisuju vodu. **Historia** a "Podrobne prehlady a grafy" zobrazuju
-   prehlady zaznamenaneho objemu; chybajuci zaznam nie je dokazom, ze si nepil.
-5. Pred vymazanim dat alebo vymenou telefonu otvor vo **Viac** "Export a zaloha historie"
-   a vytvor JSON zalohu. CSV je prehlad historie, nie format na obnovu.
+## Prvé použitie
 
-### Navod priamo v aplikacii
+Spodná lišta prepína štyri stránky. **Dnes** zobrazuje zapísané množstvo, cieľ,
+ďalšiu pripomienku a tlačidlá na zápis. **História** obsahuje štatistiky a podrobné
+prehľady. **Profil** obsahuje voliteľný dotazník a výsledok výpočtu. Vo **Viac**
+nájdeš manuálny plán, upozornenia, vlastné pripomienky, zálohy, návod a odkaz
+na systémové nastavenia upozornení.
 
-Vo **Viac** otvor **Navod na pouzivanie**. Sest rozbalovacich tem vysvetluje
-zaciatok, denny zapis a historiu, volitelny profil, pripomienky, zalohu a riesenie
-problemov. Tuknutim na nazov temu rozbalis alebo zbalíš; spat sa vratis tlacidlom
-v telefone alebo tlacidlom na konci navodu. Pri otoceni obrazovky sa otvorene
-temy zachovaju. Navod nic nenastavuje ani nemeni tvoje data. Text je dostupny
-aj bez internetoveho pripojenia a opisuje nativnu aplikaciu; PWA ma vlastne data.
+Lišta zostáva dostupná pri posúvaní. Pri prepínaní medzi stránkami zostávajú
+rozpracované polia dotazníka vyplnené. Uložíš ich spustením výpočtu.
+Nová sekcia sa otvorí od začiatku. Po obnovení aktivity sa zachová vybraná
+sekcia. Pri veľkom písme na úzkom telefóne sa navigácia rozloží do dvoch riadkov.
 
-Podrobne [pravidla pripomienok](REMINDERS.md) a [aktualna architektura](../docs/ARCHITECTURE.md)
-opisujú implementovane spravanie a jeho obmedzenia. Build uvedeny nizsie
-vytvara lokalny Debug balík; instalacia, podpis vydania a distribucia su
-samostatne kroky. Lokalna instalacia do emulatora nie je publikovanim ani
-overenim fyzickeho telefonu.
+1. Otvor **Viac → Manuálny plán**, zadaj svoj denný cieľ a stlač **Uložiť manuálny plán**. Rozsah 500 až 5000 ml je technický limit vstupu. Vhodnosť množstva pre tvoje zdravie aplikácia neposudzuje.
+2. Na stránke **Dnes** zapíš vodu napríklad tlačidlom **+250 ml**. Dnešný súčet a percento cieľa sa hneď aktualizujú. Na zápis nepotrebuješ povolené upozornenia. **Vymazať dnešné záznamy** po potvrdení odstráni všetky dnešné dávky aj ich časy.
+3. Vo **Viac → Upozornenia** vyber režim, vyplň zobrazené časy a stlač **Uložiť nastavenia pripomienok**. Ak Android požiada o povolenie, rozhodni sa v systémovom dialógu. Aj po zamietnutí môžeš zapisovať vodu. Ďalší termín uvidíš na stránke **Dnes**. Približné alarmy môžu meškať.
+4. Vo **Viac → Moje pripomienky** môžeš vytvoriť samostatnú pripomienku s vlastným názvom, poznámkou, časmi a dňami. Jej upozornenie nezapisuje vodu ani nepotvrdzuje užitie lieku. **História → Podrobné prehľady a grafy** zobrazujú zaznamenané množstvá. Deň bez záznamu nehovorí, koľko vody si vypil.
+5. Pred vymazaním údajov alebo výmenou telefónu otvor **Viac → Export a záloha histórie → Uložiť zálohu JSON**. CSV slúži na prezeranie histórie. Na obnovu aplikácia potrebuje JSON.
+
+<a id="navod-priamo-v-aplikacii"></a>
+
+### Návod priamo v aplikácii
+
+Vo **Viac** otvor **Návod na používanie**. Šesť rozbaľovacích tém pokrýva prvé
+kroky, denný zápis a históriu, profil, pripomienky, zálohu a riešenie problémov.
+Ťuknutím na názov tému rozbalíš alebo zbalíš. Späť sa vrátiš systémovým tlačidlom
+alebo tlačidlom na konci návodu. Pri otočení obrazovky zostanú otvorené témy
+rozbalené. Návod funguje offline a jeho čítanie nemení údaje ani nastavenia.
+Opisuje natívnu aplikáciu. Webová verzia má vlastné údaje aj výber jazyka.
+
+Plánovanie opisujú [pravidlá pripomienok](REMINDERS.md). Ukladanie údajov
+a priebeh systémových udalostí opisuje [architektúra](../docs/ARCHITECTURE.md).
 
 ## Build
 
-Projekt pouziva SDK 10.0.403 pripnute v korenovom `global.json`, Android workload
-36.1.118 a JDK 21.0.8. Na Janovom PC ide o toolchain Visual Studio 2026.
-Bezny build z tohto adresara:
+Projekt používa SDK 10.0.403 pripnuté v koreňovom `global.json`, Android workload
+36.1.118 a JDK 21.0.8. Na Jánovom počítači poskytuje vývojové nástroje Visual
+Studio 2026. Bežný build spusti z adresára `DrinkWater.Android`.
 
 ```powershell
 dotnet build DrinkWater.Android.csproj -f net10.0-android --no-incremental -warnaserror
@@ -71,300 +64,284 @@ dotnet build DrinkWater.Android.csproj -f net10.0-android --no-incremental -warn
 
 ## APK
 
-Po builde je debug APK tu:
-
-- `bin/Debug/net10.0-android/com.companyname.DrinkWater.Android-Signed.apk`
-
-Na vytvorenie Debug APK so zabalenymi assemblies pouzi:
+Cesta k Debug APK po zostavení je
+`bin/Debug/net10.0-android/com.companyname.DrinkWater.Android-Signed.apk`.
+Debug APK obsahujúce aj potrebné zostavy vytvoríš príkazom
 
 ```powershell
 dotnet build DrinkWater.Android.csproj -t:SignAndroidPackage --no-incremental -warnaserror -p:EmbedAssembliesIntoApk=true
 ```
 
-Prikaz nic neinstaluje na telefon. SDK, obnovu workloadov na cistom CLI hoste
-a rozsah CI opisuje [korenovy navod](../README.md#toolchain-and-ci).
-Build vyzaduje nulovy pocet varovani; dve lokalne vynimky `CA1422` ponechavaju
-starsiu notifikacnu API vetvu pre Android 7. Nie su potvrdenim funkcnosti na zariadeni.
+Tým vznikne lokálny balík. Inštalácia do telefónu alebo emulátora, podpis
+vydania a distribúcia sú samostatné kroky. Pokyny k SDK, obnoveniu workloadov
+na čistom počítači a kontrolám CI obsahuje [koreňový návod](../README.md#toolchain-and-ci).
+Zostavenie vyžaduje nulový počet varovaní. Dve lokálne výnimky `CA1422`
+pokrývajú staršie rozhranie upozornení pre Android 7. Funkčnosť na zariadení
+treba overiť samostatne.
 
-Pri lokalnej aktualizacii cez `adb install -r` musi novy APK pouzivat rovnaky
-debug podpis ako nainstalovana verzia. Rozne vyvojove prostredia mozu pouzivat
-rozne lokalne debug kluce. Chybu `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ries pouzitim
-povodneho debug kluca; automaticka odinstalacia by mohla vymazat historiu.
-Podpisove kluce nepatria do repozitara.
+Pri aktualizácii cez `adb install -r` musí nový APK používať rovnaký podpis
+ako nainštalovaná verzia. Vývojové prostredia môžu používať rôzne kľúče.
+Pri chybe `INSTALL_FAILED_UPDATE_INCOMPATIBLE` použi pôvodný vývojový kľúč.
+Odinštalovaním môžeš prísť o históriu. Podpisové kľúče nepatria do repozitára.
 
-## Denny zaznam a manualny rezim
+<a id="denny-zaznam-a-manualny-rezim"></a>
 
-Zapis vody patri miestnemu kalendarnemu dnu v telefone. Pri prvom zapise,
-ulozeni planu alebo obnoveni obrazovky po polnoci zacne novy den od nuly.
-Ak sa po zmene hodin alebo casoveho pasma vratis na uz evidovany datum,
-appka pouzije jeho ulozeny sucet a davky. Povodne datumy ani ciele inych
-dni sa neprepisuju. Ulozenie noveho planu zmeni ciel iba aktualnemu dnu.
-Vymazanie dneska vymaze jeho sucet aj davky; ostatne dni zostanu.
+## Denný záznam a manuálny plán
 
-Ulozenie rezimu upozorneni, manualneho planu, dotaznika aj obnovovanie
-obrazovky najprv nacita aktualne ulozene udaje. Zmena sa vykona a ulozi
-spolocnou serializovanou operaciou v procese aplikacie. Starsi obsah obrazovky
-tak neprepise davku pridanu receiverom. Zapis 250 ml z upozornenia a spotrebovanie
-jeho jednorazoveho tokenu sa ukladaju spolu; opakovanie rovnakej akcie neprida
-dalsiu davku. Toto nie je transakcia so systemom alarmov alebo notifikacii.
+Zápis vody patrí miestnemu kalendárnemu dňu v telefóne. Prvý zápis, uloženie
+plánu alebo obnovenie obrazovky po polnoci začne nový deň s nulovým súčtom.
+Ak sa po zmene hodín alebo časového pásma vrátiš na evidovaný dátum, aplikácia
+použije jeho uložený súčet a dávky. Uloženie nového plánu zmení cieľ aktuálneho
+dňa. Vymazanie dnešných záznamov odstráni jeho súčet a dávky. Ostatné dni si
+zachovajú pôvodné dátumy, ciele a zápisy.
 
-Historia uchovava najviac 120 dennych zaznamov: aktualny den a 119 dalsich
-najnovsich datumov. Zaznamy po zmene hodin mozu mat aj datum, ktory je
-podla sucasnych hodin v buducnosti; do aktualnych statistik sa nezapocitaju.
+Pred uložením režimu pripomienok, manuálneho plánu, dotazníka aj pred obnovením
+obrazovky aplikácia načíta aktuálny stav. Zmeny sa v procese vykonávajú a ukladajú
+postupne. Dávka pridaná z upozornenia sa teda nestratí uložením staršieho obsahu
+obrazovky. Zápis 250 ml z upozornenia a spotrebovanie jeho jednorazového tokenu
+sa uložia spolu. Opakovaním rovnakej akcie ďalšia dávka nepribudne. Systém
+alarmov a upozornení pracuje samostatne.
 
-Manualny ciel musi byt 500 az 5000 ml, pocet pripomienok 1 az 16.
-Zaciatok a koniec zadaj ako HH:mm (00:00 az 23:59); koniec musi byt
-neskor v rovnakom dni. Rozsah cez polnoc nie je podporovany. Neplatny
-vstup zobrazi chybu a nezmeni ulozeny plan ani historiu.
+História uchováva najviac 120 denných záznamov vrátane aktuálneho dňa a 119
+ďalších najnovších dátumov. Záznamy, ktoré sú po posune hodín v budúcnosti,
+sa do aktuálnych štatistík nezapočítajú.
 
-## Orientacny odhad a zdravotne obmedzenia
+Manuálny cieľ musí byť od 500 do 5000 ml a počet pripomienok od 1 do 16. Začiatok
+a koniec zadaj v tvare HH:mm od 00:00 do 23:59. Koniec musí nasledovať po začiatku
+v ten istý deň. Rozsah cez polnoc aplikácia nepodporuje. Chybný vstup označí
+pri poli a ponechá uložený plán aj históriu.
 
-Tlacidlo "Vypocitat a pouzit odhad" bez oznacenych zdravotnych obmedzeni
-prepise ciel a denny plan podla pravidiel aplikacie. Koeficienty modelu nie
-su klinicky overene; vysledok nepotvrdzuje zdravotnu potrebu tekutin ani
-vhodnost ciela. Elementove percenta su ilustracne a nemeraju zdravie.
+<a id="orientacny-odhad-a-zdravotne-obmedzenia"></a>
 
-Ak oznacis "Mam lekarom obmedzene tekutiny", "Ochorenie obliciek" alebo
-"Ochorenie srdca alebo opuchy", vypocet nepouzije automaticky odhad.
-Ponecha ulozeny ciel, pocet pripomienok a casovy rozsah. Zobrazi vysvetlenie,
-ze ulozena hodnota nie je novym odporucanim; moze pochadzat aj z predvoleneho
-nastavenia alebo starsieho odhadu. Hodnota 2500 ml sa uz nepouziva ako
-automaticky strop pri tychto obmedzeniach.
+## Orientačný odhad a zdravotné obmedzenia
 
-Na zmenu ciela pouzi manualny rezim a hodnotu dohodnutu s lekarom.
-Technicky rozsah vstupu 500 az 5000 ml nie je zdravotnym odporucanim;
-hodnotu mimo neho aplikacia nepodporuje, nenahradzaj ju najblizsou hranicou.
-Samotne zaskrtnutie policka sa ulozi pri stlaceni tlacidla vypoctu.
-Ak vsetky tri obmedzenia odznacis, dalsi vyslovne spusteny vypocet opat
-pouzije odhad. Existujuce pripomienky sa pri oznaceni obmedzenia automaticky
-nevypinaju; ich rezim mozes zmenit v casti Upozornenia.
+Tlačidlo **Vypočítať a použiť odhad** bez označených zdravotných obmedzení
+prepíše cieľ a denný plán podľa pravidiel aplikácie. Koeficienty modelu nemajú
+klinické overenie. Výsledok nepotvrdzuje zdravotnú potrebu tekutín ani vhodnosť
+cieľa. Percentuálne zastúpenie živlov je ilustračné.
 
-Pri nacitani udajov zo starsej verzie sa odstraní ulozeny vysledok odhadu,
-ak jeho texty nemaju aktualny format. Odstrania sa aj jeho odvodené cisla a
-elementovy profil, aby sa starsia hodnota nezobrazovala ako aktualne odporucanie.
-Vysledok potom ukaze "Bez odhadu" a vysvetlenie odstranenia. Ulozeny denny
-ciel, casovy plan, dotaznik, historia a runtime udaje pripomienok sa tym nemenia;
-novy vypocet sa automaticky nespusta. Ak chces novy odhad, spusti ho vyslovne
-v **Profil**. Pri zdravotnom obmedzeni nadalej zostava manualny ciel zachovany.
+Pri označení aspoň jednej z možností **Lekár mi odporučil obmedziť príjem tekutín**,
+**Ochorenie obličiek** alebo **Ochorenie srdca alebo opuchy** výpočet ponechá
+uložený cieľ, počet pripomienok a časový rozsah. Vysvetlí, že uložená hodnota
+môže pochádzať z predvoleného nastavenia alebo skoršieho odhadu. Uložená hodnota
+tým nezískava platnosť nového odporúčania. Hranica 2500 ml sa pri týchto
+obmedzeniach už nepoužíva ako automatický strop.
 
-Nacitavanie upravi odvodené udaje len v pamati; dalsia bezna operacia ich
-ulozi spolocne s ostatnym stavom. Ciste citanie nic neprepise a kopia povodnych
-dat nadalej exportuje skutocny ulozeny obsah. Novy vyslovny vypocet ulozi
-aktualny format textov a pri dalsom nacitani sa zachova. Platí to pre nativnu
-Android aplikaciu; PWA ma samostatny dotaznik aj data.
+V manuálnom pláne môžeš zadať hodnotu dohodnutú s lekárom. Hodnotu mimo
+technického rozsahu 500 až 5000 ml nenahrádzaj najbližšou hranicou. Označené
+políčka sa uložia pri stlačení tlačidla výpočtu. Po zrušení všetkých troch
+označení sa pri ďalšom vyžiadanom výpočte opäť použije odhad. Označenie
+obmedzenia ponechá pripomienky v aktuálnom režime. Ten môžeš zmeniť v časti
+**Upozornenia**.
 
-Regresne testy `DataChecks` kontroluju kazde obmedzenie aj ich kombinacie,
-zachovanie cielov 500/1000/2500/5000 ml, casoveho planu a historie,
-opakovany vypocet po ulozeni/nacitani a vypocet bez oznacenych obmedzeni.
-Kontroly uloziska navyse overuju stare/chybajuce aj nezname verzie textov,
-zachovanie celeho zvysku stavu, opakovane nacitanie a ponechanie noveho vysledku.
-Na telefone treba overit: ulozit manualny ciel 1000 ml, oznacit kazde z troch
-obmedzeni a spustit vypocet. Ciel musi zostat 1000 ml a vysledok musi
-oznamit, ze odhad nebol pouzity. Over aj opatovne otvorenie aplikacie.
+Výsledok uložený v známom predchádzajúcom formáte textov (verzia 1) sa dá
+zobraziť v oboch jazykoch. Prepnutie jazyka nepotrebuje nový výpočet. Ak verzia
+textov chýba alebo ju aplikácia nepodporuje, pri načítaní odstráni odvodené
+čísla, texty a profil živlov. Zobrazí **Bez odhadu** a vysvetlí dôvod. Denný
+cieľ, časový plán, dotazník, história a údaje naplánovaných pripomienok zostanú
+zachované. Nový výpočet môžeš spustiť v časti **Profil**.
 
-## Rychly zapis z upozornenia
+Úprava odvodených údajov pri načítaní sa najskôr vykoná v pamäti. Až ďalšou
+bežnou operáciou sa uloží spolu s ostatným stavom. Kópia pôvodných údajov tak
+pri samotnom čítaní stále obsahuje skutočné uložené reťazce. Vyžiadaný nový
+výpočet uloží aktuálny formát. Tieto pravidlá platia pre natívnu aplikáciu.
+PWA má samostatný dotazník aj údaje.
 
-Rozbal upozornenie a stlac "Vypite 250 ml". Akcia zapise objem aj aktualny cas,
-zavrie upozornenie a preplanuje dalsiu kontrolu. Tuknutie na telo otvori appku.
-Jedno upozornenie moze zapisat iba jednu davku. Starsie nahradene akcie sa ignoruju.
+`DataChecks` overuje každé zdravotné obmedzenie i ich kombinácie, zachovanie
+cieľov 500, 1000, 2500 a 5000 ml, časového plánu a histórie, opakovaný výpočet
+po načítaní aj výpočet bez označených obmedzení. Kontroly úložiska zahŕňajú
+chýbajúce a neznáme verzie textov, zachovanie ostatného stavu, opakované
+načítanie a zachovanie nového výsledku. Na telefóne nastav manuálny cieľ 1000 ml
+a vyskúšaj výpočet samostatne s každým z troch obmedzení. Over vysvetlenie aj
+hodnotu 1000 ml pri výpočte a po opätovnom otvorení.
 
-Overenie na telefone:
+<a id="rychly-zapis-z-upozornenia"></a>
 
-1. Povol upozornenia a zapni pripomienky v dennom casovom rozsahu.
-2. Po prijati upozornenia pouzi "Vypite 250 ml" bez otvorenia appky.
-3. Otvor appku a skontroluj narast o 250 ml aj historiu.
-4. Pri dosiahnuti ciela skontroluj, ze dalsia kontrola je az na dalsi den.
+## Rýchly zápis z upozornenia
 
-Alarmy su priblizne; usporny rezim Androidu ich moze oneskorit.
+Rozbaľ upozornenie a stlač **Zapísať 250 ml**. Akcia uloží objem s aktuálnym
+časom, zavrie upozornenie a preplánuje ďalšiu kontrolu. Ťuknutím na telo
+upozornenia otvoríš aplikáciu. Z toho istého upozornenia môžeš zapísať jednu
+dávku. Akcie z nahradených upozornení sa ignorujú.
+
+1. Povoľ upozornenia a zapni pripomienky v dennom časovom rozsahu.
+2. Po doručení stlač **Zapísať 250 ml** bez otvorenia aplikácie.
+3. Otvor aplikáciu a over nárast o 250 ml aj záznam v histórii.
+4. Po dosiahnutí cieľa over, že ďalšia kontrola pripadá na nasledujúci deň.
+
+Alarmy sú približné. Úsporný režim Androidu môže doručenie oddialiť.
 
 ## Moje pripomienky
 
-Na hlavnej obrazovke otvor "Moje pripomienky". Kazda ma nazov, volitelnu
-poznamku, 1 az 16 roznych casov HH:mm oddelenych ciarkou a vybrane dni tyzdna.
-Mozes ju upravit, vypnut alebo odstranit. Zoznam ma limit 100 poloziek.
-Pri pokuse ulozit 101. polozku zostane editor otvoreny s chybou; povodny
-zoznam sa nezmeni. Existujucu polozku mozes upravit aj pri plnom zozname.
-Funguje nezavisle od vody, denneho ciela a vypnutia pitnych pripomienok.
-Upozornenie otvori ich zoznam; nezapisuje vodu ani potvrdenie uzitia.
+Vo **Viac → Moje pripomienky** môžeš vytvoriť pripomienku s názvom, voliteľnou
+poznámkou, vybranými dňami týždňa a 1 až 16 rôznymi časmi v tvare HH:mm
+oddelenými čiarkami. Pripomienku môžeš upraviť, vypnúť alebo odstrániť. Zoznam
+má limit 100 položiek. Pri pokuse o uloženie 101. položky zostane editor otvorený
+s chybou. Existujúcu položku môžeš upraviť aj pri plnom zozname. Vlastné pripomienky
+fungujú nezávisle od denného cieľa a režimu pitných pripomienok. Upozornenie otvorí
+zoznam. Nezapisuje vodu ani potvrdenie užitia lieku.
 
-Aj tieto alarmy su priblizne. Po restarte, aktualizacii a zmene casu sa
-obnovuju. Oneskorena pripomienka z predosleho dna sa uz nezobrazi. Cas,
-ktory pri jarnom posune hodin neexistuje, sa presunie na prvu platnu minutu.
-Pri jesennom opakovani hodiny sa pouzije neskorsi vyskyt (v Bratislave
-standardny cas, jedno upozornenie). Porovnavaju sa aj UTC okamihy, aby
-sa termin nestratil pri otvoreni medzi prvym a druhym vyskytom hodiny.
+Aj tieto alarmy sú približné. Obnovujú sa po reštarte, aktualizácii a zmene času.
+Oneskorená pripomienka z predošlého dňa sa nezobrazí. Neexistujúci čas pri jarnom
+posune hodín sa presunie na prvú platnú minútu. Pri jesennom opakovaní hodiny
+sa použije neskorší výskyt, v Bratislave štandardný čas. Aplikácia porovnáva
+aj okamihy UTC, aby pri otvorení medzi oboma výskytmi zostal naplánovaný jeden termín.
 
-JSON zaloha verzie 2 obsahuje aj vlastne pripomienky a ich poznamky.
-Pri importe musi zaloha obsahovat format, verziu a historiu. Pri verzii 2
-musi obsahovat aj zoznam vlastnych pripomienok. Chybajuce polia import odmietne
-pred potvrdenim obnovy.
-Obnova nahradi oba zoznamy a vsetky pripomienky vypne. Zaloha verzie 1
-sa da nacitat, ale kedze vlastne pripomienky neobsahuje, ich zoznam vymaze.
-CSV nadalej obsahuje iba pitnu historiu.
+Importovaná záloha musí obsahovať identifikátor formátu, verziu a históriu.
+Verzia 2 vyžaduje aj zoznam vlastných pripomienok s ich poznámkami. Pri chýbajúcom
+poli sa import zastaví pred potvrdením. Obnova nahradí históriu aj vlastné
+pripomienky a všetky pripomienky vypne. Záloha verzie 1 neobsahuje vlastné
+pripomienky, takže jej obnovením sa ich zoznam vymaže. CSV obsahuje iba históriu pitia.
 
-## Sukromie a systemove zalohovanie
+<a id="sukromie-a-systemove-zalohovanie"></a>
 
-Android appka pouziva politiku rucnych zaloh. `allowBackup=false` vypina
-systemove cloudove zalohovanie; `backup_rules.xml` pre Android 7 az 11
-a `data_extraction_rules.xml` pre Android 12+ navyse vylucuju vsetky datove
-oblasti appky z cloudu a prenosu medzi zariadeniami. Zahŕňa to zdravotny
-dotaznik, historiu, vlastne pripomienky aj docasne tokeny a terminy alarmov.
-Samotne `allowBackup=false` nemusi na niektorych zariadeniach blokovat
-prenos medzi telefonmi, preto su nastavene aj samostatne pravidla.
-Podklad: [Android Auto Backup](https://developer.android.com/identity/data/autobackup).
+## Súkromie a systémové zálohovanie
 
-Pred odinstalovanim, vymazanim dat appky alebo vymenou telefonu vytvor
-JSON zalohu a skontroluj jej citatelnost. Bez rucnej zalohy nie je z tejto
-aplikacie zabezpecena obnova stratenej historie. Aktualizacia nemení
-existujuce miestne data, ale nevymaze kopie, ktore uz mohol vytvorit
-predchadzajuci system alebo pouzivatel. Tie sa spravuju v prislusnom ulozisku.
-Pravidla nie su sifrovanim miestnych dat ani exportov; chrania rozsah
-systemoveho zalohovania. Spravanie skutocneho backup transportu a prenosu
-treba overit na konkretnych verziach Androidu a zariadeniach vyrobcov.
+Android aplikácia používa ručné zálohy. `allowBackup=false` vypína systémové
+cloudové zálohovanie. `backup_rules.xml` pre Android 7 až 11 a
+`data_extraction_rules.xml` pre Android 12 a novší navyše vylučujú všetky
+dátové oblasti aplikácie z cloudovej zálohy a prenosu medzi zariadeniami. Týka
+sa to dotazníka, histórie, vlastných pripomienok aj dočasných tokenov a termínov
+alarmov. Samotné `allowBackup=false` nemusí pri niektorých zariadeniach blokovať
+prenos medzi telefónmi. [Android Auto Backup](https://developer.android.com/identity/data/autobackup)
 
-Rucny JSON obsahuje dennu historiu, ciel, frekvenciu, denne casove rozpatie,
-vecerny cas a vlastne pripomienky s poznamkami. Neobsahuje meno, datum
-narodenia, zdravotne odpovede, vypocitane odporucania, povolenia, tokeny
-ani rozpracovane terminy alarmov. Poznamka pripomienky vsak moze obsahovat
-citlive udaje, ktore si do nej napisal. CSV obsahuje iba pitnu historiu.
-Oba formaty su citatelne bez hesla. Zvoleny poskytovatel suborov ich moze
-synchronizovat do cloudu nezavisle od systemovej zalohy appky.
+Pred odinštalovaním, vymazaním údajov či výmenou telefónu vytvor JSON zálohu
+a over jej čitateľnosť. Obnova stratenej histórie závisí od tvojej ručnej zálohy.
+Skoršie kópie vytvorené systémom alebo používateľom sa spravujú v príslušnom
+úložisku. Aktualizácia ich nevymaže. Pravidlá zálohovania neurčujú šifrovanie
+miestnych údajov ani exportov. Správanie systémovej zálohy a prenosu treba
+overiť na konkrétnom zariadení a verzii Androidu.
 
-Obnova ponecha platny miestny zdravotny dotaznik cieloveho telefonu; na novej
-instalacii zostanu predvolene odpovede. Dotaznik skontroluj a vypln znova
-podla potreby. Obnovene pripomienky zostanu vypnute. Stare vodne aj vlastne
-tokeny a mapy terminov sa pri zapise odstrania a dalsie terminy sa vytvoria
-az po opatovnom zapnuti. Ak obnovu zrusis alebo subor neprejde kontrolou,
-historia ani pripomienky sa nenahradia.
+**JSON** obsahuje dennú históriu, cieľ, frekvenciu pripomienok, denné časové
+rozpätie, večerný čas a vlastné pripomienky s poznámkami. Meno, dátum narodenia,
+zdravotné odpovede, odhad, jazyk rozhrania, povolenia, tokeny a termíny alarmov
+sa doň neukladajú. Názvy a poznámky ostávajú v jazyku, v ktorom si ich napísal,
+a môžu obsahovať citlivé údaje. Oba exporty sú čitateľné bez hesla. Vybrané
+úložisko ich môže nezávisle od systémovej zálohy synchronizovať do cloudu.
 
-Pri JSON exporte aj importe sa kontroluju rovnake pravidla manualneho
-planu a konzistencia historie. Poskodene miestne nastavenia vratane
-neplatneho casoveho rozsahu pozastavia bezne zapisovanie; pouzi postup obnovy
-nizsie. Import ponecha povodne datumy
-zaznamov aj po zmene hodin dozadu. Uz skor poskodene sucty sa automaticky
-nedopocitavaju; zaloha so suctom davok vyssim nez denny sucet sa odmietne.
+**CSV** obsahuje denné súčty a jednotlivé zápisy. V oboch jazykoch má rovnakú
+hlavičku `typ;datum;cas;objem_ml;ciel_ml`, typy riadkov `den` a `davka`
+a pôvodný formát dátumov a časov. Existujúce importy do tabuliek tak môžu
+používať rovnaké stĺpce. Na obnovenie údajov v aplikácii slúži JSON.
 
-Postup: otvor "Export a zaloha historie", zvol "Ulozit zalohu JSON"
-a vyber umiestnenie. Pri obnove zvol "Obnovit zalohu", vyber subor
-(najviac 4 MiB = 4 194 304 bajtov vratane UTF-8 BOM), skontroluj prehlad a potvrd nahradenie. Zrusenie potvrdenia
-ponecha povodne data. Subory nie su sifrovane; po obnove treba pripomienky
-zapnut znova. Vyber suboru a skutocne ulozenie/obnovu treba overit na Androide.
-Rovnaky limit plati pre JSON export; nadlimitny obsah sa odmietne pred zapisom
-do vybraneho suboru. Vyber suborov uz mohol vytvorit prazdny subor; ten nie je
-platnou zalohou. Pri velkej historii zostava dostupny CSV export, ktory sa
-vsak neda pouzit na obnovu appky.
+Obnova ponechá platný miestny zdravotný dotazník cieľového telefónu aj miestnu
+voľbu jazyka. Na novej inštalácii má dotazník predvolené odpovede. Po obnove
+ho skontroluj. Pripomienky sa vypnú. Predchádzajúce jednorazové tokeny a mapy
+termínov sa odstránia a nové termíny vzniknú až po opätovnom zapnutí. Pri zrušení
+obnovy alebo odmietnutí súboru zostanú história a pripomienky zachované.
 
-Overenie na telefone pred beznym pouzivanim:
+Export aj import JSON kontrolujú pravidlá manuálneho plánu a zhodu súčtov
+histórie. Pri poškodenom miestnom stave vrátane neplatného časového rozsahu
+sa bežné zapisovanie pozastaví. Postupuj podľa návodu na obnovu nižšie. Import
+ponechá pôvodné dátumy aj po posune hodín dozadu. Ak súčet dávok prevyšuje denný
+súčet, aplikácia zálohu odmietne. Poškodené súčty sa automaticky nedopočítavajú.
 
-1. Nastav rannu a vecernu pripomienku, vybrane dni a dve pripomienky v rovnaky cas.
-2. Vypni pitne pripomienky a over, ze vlastne nadalej prichadzaju.
-3. Skus upravu, vypnutie a odstranenie pred dorucenim aj po nom.
-4. Over zamknuty telefon, usporny rezim, restart a zmenu casoveho pasma.
-5. Zakaz a znovu povol upozornenia, otvor appku a over obnovenie planu.
-6. Exportuj/obnov novu aj staru JSON zalohu a over nahradenie a vypnutie pripomienok.
-7. Pri dennej kontrole sleduj, ze opakovane otvorenie nemení termin;
-   zapis vody ho ma posunut. Over aj oneskorene dorucenie v dennom rozsahu.
-8. Over 100 vlastnych pripomienok, odmietnutie 101. polozky s chybou v editore,
-   upravu pri plnom zozname a pridanie po odstraneni jednej polozky.
+1. Vo **Viac → Export a záloha histórie** stlač **Uložiť zálohu JSON** a vyber umiestnenie.
+2. Pri obnove stlač **Obnoviť zálohu**, vyber súbor, skontroluj jeho prehľad a potvrď nahradenie. Po obnove znova zapni požadované pripomienky.
+3. Pre import aj export JSON platí limit 4 MiB (4 194 304 bajtov vrátane prípadnej značky UTF-8 BOM). Nadlimitný export sa odmietne pred zápisom obsahu. Systémový výber umiestnenia už mohol vytvoriť prázdny súbor. Taký súbor sa nedá obnoviť. Pri veľkej histórii môžeš použiť CSV export na prezeranie.
 
-Logicke kontroly: `dotnet run --project ../verification/ReminderChecks/ReminderChecks.csproj`.
+Na telefóne over výber súboru, uloženie aj obnovu. Pri overovaní pripomienok
+a záloh vyskúšaj aj tieto situácie.
 
-Regresne kontroly dna, manualneho planu a zaloh:
-`dotnet run --project ../verification/DataChecks/DataChecks.csproj`.
-Oba prikazy v tejto casti sa spustaju z adresara `DrinkWater.Android`.
-Datove testy pouzivaju pevne casy a synteticke data bez zmeny hodin telefonu.
-Kontroluju aj vylucenia v oboch systemovych formatoch, rozsah rucneho JSON,
-obnovu v1/v2, zrusenie pripravy bez mutacie povodnych dat, neplatne subory
-a spolocny velkostny limit. Po Android builde mozes z korena repozitara overit
-aj vysledny manifest:
+1. Nastav rannú a večernú pripomienku, vyber dni a vytvor dve pripomienky v rovnakom čase.
+2. Vypni pitné pripomienky a over doručenie vlastných pripomienok.
+3. Vyskúšaj úpravu, vypnutie a odstránenie pred doručením aj po ňom.
+4. Over zamknutý telefón, úsporný režim, reštart a zmenu časového pásma.
+5. Zakáž a znova povoľ upozornenia. Otvor aplikáciu a over obnovenie plánu.
+6. Obnov zálohu verzie 1 aj 2. Skontroluj nahradenie údajov a vypnutie pripomienok.
+7. Pri dennej kontrole over zachovanie termínu po opakovanom otvorení, odklad po zápise vody a oneskorené doručenie v rámci denného rozsahu.
+8. Pri 100 vlastných pripomienkach vyskúšaj pridanie 101. položky, zobrazenie chyby v editore, úpravu existujúcej položky a pridanie po odstránení jednej pripomienky.
+
+Z adresára `DrinkWater.Android` spusti logické kontroly pripomienok a dátové
+kontroly dňa, manuálneho plánu a záloh.
+
+```powershell
+dotnet run --project ../verification/ReminderChecks/ReminderChecks.csproj
+dotnet run --project ../verification/DataChecks/DataChecks.csproj
+```
+
+Testy používajú pevné časy a syntetické údaje bez zmeny hodín telefónu.
+Kontrolujú vylúčenia v oboch formátoch systémového zálohovania, obsah ručnej
+zálohy, obnovu v1/v2, zrušenie prípravy bez zmeny pôvodných údajov, neplatné
+súbory a spoločný veľkostný limit. Po zostavení Android aplikácie môžeš
+z koreňa repozitára overiť aj výsledný manifest.
 
 ```powershell
 dotnet run --project verification/DataChecks/DataChecks.csproj -- --manifest DrinkWater.Android/obj/Debug/net10.0-android/android/AndroidManifest.xml
 ```
 
-Tato kontrola cita konfiguraciu a spusta datove modely; nevykonava zalohu
-ani restore prostrednictvom Android systemu alebo vyberu suborov.
+Kontrola číta konfiguráciu a spúšťa dátové modely. Systémové zálohovanie
+a výber súborov na zariadení treba vyskúšať osobitne.
 
-## Ked nieco nefunguje
+<a id="ked-nieco-nefunguje"></a>
 
-| Situacia | Postup |
+## Keď niečo nefunguje
+
+| Situácia | Postup |
 | --- | --- |
-| Upozornenie neprislo | Over rezim, denny rozsah, splnenie ciela a povolenie. Otvor "Nastavenia upozorneni v telefone" a skontroluj aj konkretne kanaly vody a vlastnych pripomienok. Android ich moze oneskorit. |
-| Neplatny manualny plan | Chyba zostane pri oznacenom poli. Oprav cisla alebo casy HH:mm, koniec musi byt neskor v rovnakom dni; potom ulozenie zopakuj. |
-| 101. vlastna pripomienka | Editor ponecha chybu. Odstran inu polozku alebo uprav existujucu; povodny zoznam sa nezmeni. |
-| Zaloha sa neda nacitat | Over JSON v1/v2, limit 4 MiB a format. Pri kontrole sa data nenahradia. Stary nesulad suctov sa automaticky neopravuje. |
-| Po obnove nie su pripomienky | Je to zamer: voda aj vlastne pripomienky su vypnute, treba ich znova zapnut. Miestny dotaznik sa neprenasa zo zalohy. |
-| Po zmene datumu je iny sucet | Aplikacia pouzije miestny datum a jeho ulozeny zaznam, ak este patri do 120 zaznamov historie. Datum udalosti neposuva spatne. |
+| Upozornenie neprišlo | Over režim, denný rozsah, splnenie cieľa a povolenie. Otvor **Nastavenia upozornení v telefóne** a skontroluj kanály pitných aj vlastných pripomienok. Android môže upozornenie oneskoriť. |
+| Neplatný manuálny plán | Oprav označené pole. Časy zadaj v tvare HH:mm. Koniec musí nasledovať po začiatku v ten istý deň. Znova ulož plán. |
+| 101. vlastná pripomienka | Uprav existujúcu položku alebo uvoľni miesto odstránením jednej pripomienky. Pri odmietnutí pridania zostane editor otvorený a zobrazí chybu. |
+| Záloha sa nedá načítať | Over formát DrinkWater JSON, verziu 1 alebo 2 a limit 4 MiB. Kontrola súboru nenahradí údaje a neopraví nezrovnalosti v súčtoch. |
+| Po obnove neprichádzajú pripomienky | Po obnove treba znova zapnúť pitné aj vlastné pripomienky. Skontroluj aj miestny dotazník, ktorý sa zo zálohy neprenáša. |
+| Po zmene dátumu sa líši súčet | Aplikácia použije miestny dátum a jeho uložený záznam, ak ešte patrí medzi 120 dní v histórii. Pôvodný dátum udalosti spätne neposúva. |
 
-## Ked je ulozisko poskodene
+<a id="ked-je-ulozisko-poskodene"></a>
 
-Iba chybajuci kluc stavu znamena prve spustenie. Prazdny, neplatny alebo
-nekonzistentny ulozeny JSON sa automaticky nenahradi novym stavom. Hlavna
-obrazovka a podrobne prehlady zobrazia "Udaje nie su dostupne" a bezne zapisovanie
-sa pozastavi. Vodny receiver pri chybe nezapise davku ani nevytvori nahradnu
-historiu. Nejde o potvrdenie priciny chyby; nedostupne ulozisko moze hlasit
-aj chybu citania alebo zapisu. Data appky zatial nemaz.
+## Keď je úložisko poškodené
 
-1. Otvor "Export a obnova dat" a "Ulozit kopiu povodnych dat (citlive)".
-   Rovnaka volba je aj na beznej obrazovke zaloh. Format `DrinkWaterRecovery`
-   obsahuje povodne retazce `AppStateJson` a `CustomRemindersJson`, vratane
-   poskodeneho obsahu. Na rozdiel od beznej JSON zalohy moze obsahovat meno,
-   datum narodenia a zdravotne odpovede. Nie je sifrovany; poskytovatel suborov
-   ho moze synchronizovat. Nepublikuj ho ani ho neposielaj ako bezny priklad.
-2. Ak mas platnu JSON zalohu `DrinkWater` v1/v2, zvol "Obnovit zalohu".
-   Potvrdenie pri poskodenom stave vyslovne upozorni, ze sa miestny dotaznik
-   neda zachovat a pouziju sa predvolene odpovede. Zrusenie nic nenahradi.
-   Poskodeny povodny zoznam vlastnych pripomienok nebrani obnove platnej zalohy.
-3. Po potvrdenej obnove sa obe kolekcie nahradia spolu a pripomienky zostanu
-   vypnute. Vrat sa a stlac "Skusit nacitat znova"; skontroluj historiu,
-   dotaznik aj ciel a pripomienky zapni podla potreby.
+Iba chýbajúci kľúč stavu označuje prvé spustenie. Prázdny, neplatný alebo
+nekonzistentný uložený JSON aplikácia automaticky nenahradí predvolenými údajmi.
+Hlavná obrazovka a podrobné prehľady zobrazia **Údaje nie sú dostupné**. Zápis
+sa pozastaví a príjemca upozornení nezapíše dávku ani nevytvorí náhradnú históriu.
+Príčinou môže byť aj chyba čítania alebo zápisu. Údaje aplikácie zatiaľ nemaž.
 
-Kopia `DrinkWaterRecovery` nie je zaloha na automaticky import a nema limit
-4 MiB urceny prenosnej zalohe. Zachovava podklady na pripadnu rucnu zachranu;
-bez platnej zalohy nevieme slubit opravu alebo dopocitanie stratenych udajov.
-Ak nie je dostupne ani citanie uloziska alebo zapis suboru, export moze zlyhat.
-Pri chybe zapisu sa nehlasi uspech; trvale ulozenie pri chybe disku a spravanie
-skutocneho `SharedPreferences.Commit` treba overit na zariadeni.
+1. Najprv otvor **Export a obnova údajov → Uložiť kópiu pôvodných údajov (citlivé)**. Rovnaká možnosť je aj na bežnej obrazovke záloh. Formát `DrinkWaterRecovery` obsahuje pôvodné reťazce `AppStateJson` a `CustomRemindersJson` vrátane poškodeného obsahu. Môže obsahovať meno, dátum narodenia aj zdravotné odpovede. Súbor nie je šifrovaný a jeho poskytovateľ ho môže synchronizovať. Nepublikuj ho ani ho neposielaj ako bežný príklad.
+2. Ak máš platnú zálohu `DrinkWater` v1/v2, stlač **Obnoviť zálohu**. Pred potvrdením sa pri nečitateľnom miestnom dotazníku zobrazí upozornenie, že sa použijú predvolené odpovede. Obnova funguje aj pri poškodenom pôvodnom zozname vlastných pripomienok. Zrušenie potvrdenia ponechá pôvodné údaje.
+3. Potvrdením sa história aj vlastné pripomienky nahradia spolu a pripomienky zostanú vypnuté. Vráť sa a stlač **Skúsiť načítať znova**. Skontroluj históriu, dotazník aj cieľ a podľa potreby zapni pripomienky.
 
-Regresne kontroly v `DataChecks` pouzivaju produkcny `AppStateStore` s testovacim
-uloziskom v pamati. Overuju 500 + 250 ml pri zmene rezimu zo starej obrazovky,
-subezne zapisy, opakovany token, poskodeny JSON a `null` kolekcie, zachovanie
-povodnych retazcov, potvrdenie obnovy a nahradenie poskodeneho zoznamu.
-Neoveruju Android UI, skutocne zlyhanie disku ani vyber suboru.
+Kópia `DrinkWaterRecovery` slúži na prípadnú ručnú záchranu. Aplikácia ju
+neimportuje ako zálohu. Nevzťahuje sa na ňu limit 4 MiB prenosnej zálohy.
+Bez platnej zálohy nemožno zaručiť opravu ani dopočítanie stratených údajov.
+Pri chybe čítania úložiska alebo zápisu súboru môže zlyhať aj vytvorenie kópie.
+Aplikácia chybu zápisu neohlási ako úspech. Trvácnosť údajov pri chybe disku
+a správanie rozhrania `SharedPreferences.Commit` treba overiť na zariadení.
 
-Na testovacej instalacii este over: zapis vody z notifikacie a naslednu zmenu
-rezimu bez straty davky, obrazovku obnovy so synteticky poskodenym stavom,
-zrusenie potvrdenia, citatelnost exportovanej kopie a obnovu platnej zalohy.
+Regresné kontroly `DataChecks` používajú produkčný `AppStateStore` s testovacím
+úložiskom v pamäti. Overujú 500 + 250 ml pri zmene režimu zo staršej obrazovky,
+súbežné zápisy, opakovanú akciu s rovnakým tokenom, poškodený JSON, kolekcie
+s hodnotou `null`, zachovanie pôvodných reťazcov, potvrdenie obnovy a nahradenie
+poškodeného zoznamu. Na testovacej inštalácii vyskúšaj zápis z upozornenia
+a následnú zmenu režimu, obrazovku obnovy so synteticky poškodeným stavom,
+zrušenie potvrdenia, čitateľnosť exportovanej kópie aj obnovu z platnej zálohy.
+Obsluha obrazoviek, výber súboru a skutočná chyba disku sú samostatné skúšky.
 
-## Pristupnost a rucne overenie
+<a id="pristupnost-a-rucne-overenie"></a>
 
-Polia maju trvale popisy spojene s ovladacim prvkom. Vysky tlacidiel a poli
-sa prisposobuju textu s minimalnym cielom 48 dp. Pri vacsom pisme alebo
-uzkom displeji sa horne karty zoradia pod seba. Dalsia pripomienka ma vlastny
-riadok cez celu sirku. V podrobnych prehladoch otvor
-"Zobrazit hodnoty grafu: 7 dni" alebo "30 dni" pre textove riadky datum,
-zaznamenany objem a ciel. Tmave/svetle stlpce nie su jedinym zdrojom udajov.
+## Prístupnosť a ručné overenie
 
-Pri uprave navigacie 16.11.2026 sa lokalne overili styri sekcie na emulatore
-Android 15 (API 35), pevna lista pri posuvani, prepinanie s otvorenou klavesnicou,
-obnova vybranej sekcie pri zmene zobrazenia a sirka 320 dp s pismom 200 %.
-Karta dalsej pripomienky zostala citatelna a velka navigacia sa rozlozila do dvoch
-riadkov. Emulator bol vrateny na povodnu hustotu a pismo. Tato kontrola nezahrna
-TalkBack, vsetky dialogy, skutocny telefon ani dorucovanie alarmov.
+Polia majú trvalé popisy prepojené s ovládacími prvkami. Výška polí a tlačidiel
+sa prispôsobuje veľkosti písma. Minimálna dotyková plocha má výšku 48 dp.
+Pri väčšom písme alebo úzkom displeji sa horné karty zoradia pod seba.
+Ďalšia pripomienka má samostatný riadok cez celú šírku. V podrobných prehľadoch
+otvor **Zobraziť hodnoty grafu (7 dní)** alebo **Zobraziť hodnoty grafu (30 dní)**.
+Pri každom riadku uvidíš dátum, zaznamenaný objem a cieľ aj bez rozlišovania
+tmavých a svetlých stĺpcov.
 
-Na telefone alebo emulatore treba este prejst tieto akceptacne kroky:
+Pri úprave navigácie 16. 11. 2026 sa na emulátore s Androidom 15 (API 35)
+overili štyri sekcie, pevná lišta pri posúvaní, prepínanie s otvorenou klávesnicou,
+obnova vybranej sekcie a šírka 320 dp pri zväčšení písma na 200 %. Karta ďalšej
+pripomienky zostala čitateľná a navigácia sa rozložila do dvoch riadkov. Hustota
+aj písmo emulátora sa vrátili na pôvodné nastavenie. Táto historická kontrola
+nepokrýva TalkBack, všetky dialógy, doručovanie alarmov ani fyzický telefón.
 
-1. Zapni TalkBack. Prejdi vyplnene polia, vybery, zapis vody a tlacidla
-   upravy/odstranenia roznych pripomienok. Over nazov, hodnotu a poradie fokusu.
-2. Zvacsi systemove pismo a velkost zobrazenia. Over citatelnost suctov,
-   popisov, dialogov a tlacidiel, posuvanie stranky a dostupnost klavesnice.
-3. Zadaj obrateny casovy rozsah, oprav chybu pri poli a uloz plan. Skontroluj,
-   ze povodna historia zostala zachovana. Pri 101. pripomienke ma chybu citat
-   aj citacka a editor sa nesmie zavriet.
-4. Otvor prehlady a oba textove zoznamy grafov, hodnoty porovnaj so zaznamami.
-   Dekorativne grafy sa nemaju citat ako nepomenovane ovladacie prvky.
-5. Over zamietnutie aj obnovenie povoleni, vypnuty kanal, zamknuty telefon,
-   usporny rezim, restart, zmenu casu a systemovy vyber suborov pri zalohe.
+Pri overovaní aktuálnej aplikácie na emulátore alebo telefóne postupuj takto.
 
-Automaticke kontroly overuju datovu logiku, XML popisy a rastuce vysky;
-nie su skuskou TalkBack ani potvrdenim vizualnej kvality na zariadeni.
+1. Zapni TalkBack. Prejdi prepínač **SK / EN**, vyplnené polia, výbery, zápis vody a tlačidlá úpravy aj odstránenia pripomienok. Over názov, hodnotu, označenie jazyka a poradie fokusu.
+2. Zväčši systémové písmo a veľkosť zobrazenia. Over čitateľnosť súčtov, popisov, dialógov a tlačidiel, posúvanie stránky aj dostupnosť klávesnice.
+3. Zadaj obrátený časový rozsah, oprav označenú chybu a ulož plán. Over zachovanie histórie. Pri pokuse o 101. pripomienku má chybu prečítať aj čítačka a editor má zostať otvorený.
+4. Otvor oba textové zoznamy grafov a porovnaj ich s dennými záznamami. Dekoratívne grafy sa nemajú čítať ako nepomenované ovládacie prvky.
+5. Vyskúšaj zamietnutie aj obnovenie povolenia, vypnutý kanál, zamknutý telefón, úsporný režim, reštart, zmenu času a systémový výber súboru pri zálohe.
+
+Automatické kontroly pokrývajú dátovú logiku, XML popisy a prispôsobenie výšky.
+TalkBack a vizuálnu kvalitu overuj aj priamo na zariadení.

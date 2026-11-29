@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RadioGroup xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/languageSelector" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+    <RadioButton android:id="@+id/languageSk" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingHorizontal="6dp" android:button="@null" android:gravity="center" android:background="@drawable/nav_item" android:textColor="@color/nav_text" android:text="@string/screen_code_sk" android:contentDescription="@string/screen_language_sk" />
+    <RadioButton android:id="@+id/languageEn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingHorizontal="6dp" android:button="@null" android:gravity="center" android:background="@drawable/nav_item" android:textColor="@color/nav_text" android:text="@string/screen_code_en" android:contentDescription="@string/screen_language_en" />
+</RadioGroup>

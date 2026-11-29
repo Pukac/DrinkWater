@@ -17,7 +17,7 @@ public static class BackupFile
             var read = stream.Read(chunk, 0, chunk.Length);
             if (read == 0) break;
             if (buffer.Length + read > MaxBytes)
-                throw new InvalidDataException("Zaloha je prilis velka (max. 4 MiB).");
+                throw new InvalidDataException(DomainText.Get("BackupTooLarge"));
             buffer.Write(chunk, 0, read);
         }
         buffer.Position = 0;
@@ -31,10 +31,10 @@ public static class BackupFile
             !version.TryGetInt32(out var fileVersion) || fileVersion is < 1 or > 2 ||
             !root.TryGetProperty(nameof(WaterBackup.History), out _) ||
             (fileVersion == 2 && !root.TryGetProperty(nameof(WaterBackup.CustomReminders), out _)))
-            throw new InvalidDataException("Zalohe chybaju povinne polia alebo ma neplatnu verziu.");
+            throw new InvalidDataException(DomainText.Get("BackupVersionInvalid"));
 
         var backup = root.Deserialize<WaterBackup>()
-            ?? throw new InvalidDataException("Prazdna zaloha.");
+            ?? throw new InvalidDataException(DomainText.Get("BackupEmpty"));
         backup.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         return backup;
@@ -46,7 +46,7 @@ public static class BackupFile
         var text = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
         // The file writer emits a UTF-8 BOM. Use exactly the importer's byte budget.
         if (Encoding.UTF8.GetByteCount(text) + new UTF8Encoding(true).GetPreamble().Length > MaxBytes)
-            throw new InvalidDataException("Zaloha je prilis velka (max. 4 MiB). CSV export historie zostava dostupny.");
+            throw new InvalidDataException(DomainText.Get("BackupExportTooLarge"));
         return text;
     }
 }

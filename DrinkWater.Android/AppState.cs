@@ -1,11 +1,12 @@
 using System.Globalization;
+using static DrinkWater.Android.DomainText;
 
 namespace DrinkWater.Android;
 
 public sealed class AppState
 {
-    public const int CurrentRecommendationTextVersion = 1;
-    public string LastTrackedDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd");
+    public const int CurrentRecommendationTextVersion = 2;
+    public string LastTrackedDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     public int ConsumedMl { get; set; }
     public bool RemindersEnabled { get; set; }
     public bool EveningReminder { get; set; }
@@ -36,6 +37,9 @@ public sealed class AppState
     public int RecommendationTextVersion { get; set; }
     public int RecommendedGoalMl { get; set; }
     public int RecommendedRemindersPerDay { get; set; }
+    public int AgeAtEstimate { get; set; }
+    public bool? RemovedOutdatedEstimate { get; set; }
+    // Read the old presentation cache when upgrading a saved state.
     public string ElementProfile { get; set; } = string.Empty;
     public string RecommendationNotes { get; set; } = string.Empty;
     public string RecommendationBreakdown { get; set; } = string.Empty;
@@ -138,17 +142,23 @@ public sealed class AppState
     public HydrationRecommendation UpdateRecommendation(DateTime? localNow = null)
     {
         var now = localNow ?? DateTime.Now;
-        var recommendation = HydrationCalculator.Generate(this, now);
+        AgeAtEstimate = HydrationCalculator.CalculateAge(BirthDate, now.Date);
+        var recommendation = HydrationCalculator.Generate(this, AgeAtEstimate, useSavedEstimate: false);
         if (recommendation.PlanCalculated)
             ApplyManualPlan(new ManualPlan(recommendation.GoalMl, recommendation.RemindersPerDay, "07:30", "20:30"), now);
         RecommendedGoalMl = recommendation.GoalMl;
         RecommendedRemindersPerDay = recommendation.RemindersPerDay;
-        ElementProfile = recommendation.ElementProfile;
-        RecommendationNotes = recommendation.Notes;
-        RecommendationBreakdown = recommendation.Breakdown;
-        SafetyMessage = recommendation.SafetyMessage;
+        RemovedOutdatedEstimate = null;
         RecommendationTextVersion = CurrentRecommendationTextVersion;
         return recommendation;
+    }
+
+    public RecommendationText GetRecommendationText()
+    {
+        if (RecommendedGoalMl > 0 && RecommendedRemindersPerDay is >= 1 and <= 16)
+            return HydrationCalculator.Generate(this, AgeAtEstimate, useSavedEstimate: true).Text;
+        return new RecommendationText("", RemovedOutdatedEstimate == true ? Get("OutdatedNotes") : "", "",
+            RemovedOutdatedEstimate.HasValue ? Get("OutdatedSafety") : "");
     }
 
     public void DiscardOutdatedRecommendation()
@@ -156,14 +166,26 @@ public sealed class AppState
         if (RecommendationTextVersion == CurrentRecommendationTextVersion) return;
         var hadText = !string.IsNullOrWhiteSpace(RecommendationNotes) || !string.IsNullOrWhiteSpace(SafetyMessage) ||
             !string.IsNullOrWhiteSpace(RecommendationBreakdown) || !string.IsNullOrWhiteSpace(ElementProfile);
-        RecommendedGoalMl = 0;
-        RecommendedRemindersPerDay = 0;
+        if (RecommendationTextVersion == 1 && RecommendedGoalMl > 0 && RecommendedRemindersPerDay is >= 1 and <= 16)
+        {
+            // v1 kept the submitted answers and results, but only the rendered text recorded
+            // which age rules applied. Keep that original band rather than using today's birthday.
+            AgeAtEstimate = RecommendationBreakdown.Contains("vek 55+", StringComparison.Ordinal) ? 55 :
+                SafetyMessage.Contains("pod 18 rokov", StringComparison.Ordinal) ? 17 : 30;
+            RemovedOutdatedEstimate = null;
+        }
+        else
+        {
+            RecommendedGoalMl = 0;
+            RecommendedRemindersPerDay = 0;
+            // v1 with no estimate may already carry the notice from an earlier migration.
+            RemovedOutdatedEstimate = RecommendationTextVersion == 1
+                ? (hadText ? !string.IsNullOrWhiteSpace(RecommendationNotes) : null) : hadText;
+        }
         ElementProfile = string.Empty;
-        RecommendationNotes = hadText
-            ? "Texty zo starsieho odhadu boli odstranene. Ich odstranenie nemeni ulozeny ciel, casovy plan ani historiu a nepocita novy odhad."
-            : string.Empty;
+        RecommendationNotes = string.Empty;
         RecommendationBreakdown = string.Empty;
-        SafetyMessage = "Ulozeny ciel nie je novym odporucanim ani potvrdenim vhodnosti. Pri zdravotnom obmedzeni pouzi manualny ciel dohodnuty s lekarom.";
+        SafetyMessage = string.Empty;
         RecommendationTextVersion = CurrentRecommendationTextVersion;
     }
 
@@ -189,7 +211,9 @@ public sealed class AppState
         {
             var date = startDate.AddDays(offset);
             var record = relevant.FirstOrDefault(item => item.Date == date.ToString("yyyy-MM-dd"));
-            return new ChartPoint(date.ToString("dd.MM"), record?.ConsumedMl ?? 0, record?.GoalMl ?? 0);
+            var culture = CultureInfo.CurrentUICulture;
+            var label = date.ToString(culture.TwoLetterISOLanguageName == "sk" ? "dd.MM" : "MM'/'dd", culture);
+            return new ChartPoint(label, record?.ConsumedMl ?? 0, record?.GoalMl ?? 0);
         }).ToList();
 
         return new HydrationStats(days, totalConsumed, averagePerDay, activeDays, goalHitDays, consistencyPercent, streak, trend, segments, chartPoints, relevant);
@@ -209,7 +233,7 @@ public sealed class AppState
         var remainingMl = Math.Max(0, GoalMl - ConsumedMl);
         if (remainingMl <= 0)
         {
-            return new AdaptiveReminderPlan([], "Dnesny ciel mas splneny. Dalsie upozornenia nie su potrebne.");
+            return new AdaptiveReminderPlan([], Get("GoalMet"));
         }
 
         var endTime = TimeSpan.TryParse(EndTime, out var parsedEnd) ? parsedEnd : new TimeSpan(20, 0, 0);
@@ -235,7 +259,7 @@ public sealed class AppState
                 BuildReminderMessage(index, desiredCount, weakSegment, remainingMl, doseMl)))
             .ToList();
 
-        var summary = $"Adaptivny plan: ostava {remainingMl} ml, preto appka rozlozila {desiredCount} pripomienok a posilnila usek {DescribeSegment(weakSegment)}.";
+        var summary = Get("AdaptiveSummary", remainingMl, items.Count, DescribeSegment(weakSegment));
         return new AdaptiveReminderPlan(items, summary);
     }
 
@@ -341,38 +365,26 @@ public sealed class AppState
         var timedDays = stats.Records.Count(record => record.Events.Any(e => e.AmountMl > 0 && TimeSpan.TryParse(e.Time, out _)));
         if (timedDays < 3)
         {
-            return "Zbierame tvoje zaznamy. Po aspon troch dnoch s casom pitia zobrazime porovnanie casti dna. Chybajuci zaznam neznamena, ze si nepil.";
+            return Get("Collecting");
         }
-        var weakestWindow = "rano medzi 8:00-11:00";
-        var weakestValue = stats.DayParts.MorningMl;
-
-        if (stats.DayParts.NoonMl < weakestValue)
-        {
-            weakestWindow = "na obed medzi 11:00-17:00";
-            weakestValue = stats.DayParts.NoonMl;
-        }
-
-        if (stats.DayParts.EveningMl < weakestValue)
-        {
-            weakestWindow = "vecer medzi 17:00-21:00";
-        }
+        var weakestWindow = DescribeSegment(GetWeakestSegment(stats.DayParts));
 
         if (stats.CurrentStreak == 0 && stats.ConsistencyPercent < 30)
         {
-            return $"Najmenej objemu mas zaznamenaneho {weakestWindow}. Skontroluj uplnost zaznamov a nastavenie pripomienok; chyba zaznamu neznamena, ze si nepil.";
+            return Get("LowConsistency", weakestWindow);
         }
 
         if (stats.TrendMl < -120)
         {
-            return $"Trend zaznamenaneho objemu klesa. Najmenej mas zaznamenane {weakestWindow}. Zaznamy nemeraju skutocnu hydrataciu.";
+            return Get("DownwardTrend", weakestWindow);
         }
 
         if (stats.DayParts.MorningMl < stats.DayParts.NoonMl / 2)
         {
-            return "Rano mas zaznamenany mensi objem ako cez den. Skontroluj, ci zapisujes vsetky davky; appka nemeria skutocne pitie.";
+            return Get("LowMorning");
         }
 
-        return $"Zaznamenane objemy su relativne stabilne. Najmenej mas zaznamenane {weakestWindow}. Nejde o posudenie zdravotneho stavu.";
+        return Get("StableTrend", weakestWindow);
     }
 
     private static string GetWeakestSegment(DayPartStats stats)
@@ -462,22 +474,22 @@ public sealed class AppState
         var segmentText = DescribeSegment(weakSegment);
         if (index == 0)
         {
-            return $"Dnes este ostava dopit asi {remainingMl} ml. Zacni teraz mensou davkou okolo {doseMl} ml.";
+            return Get("FirstDrink", remainingMl, doseMl);
         }
 
         if (index == total - 1)
         {
-            return $"Zaver dna: doplnenie vody v useku {segmentText}. Daj si aspon {doseMl} ml.";
+            return Get("LastDrink", segmentText, doseMl);
         }
 
-        return $"Historicky slabsie miesto je {segmentText}. Skus teraz vypit okolo {doseMl} ml.";
+        return Get("OtherDrink", segmentText, doseMl);
     }
 
     private static string DescribeSegment(string weakSegment) => weakSegment switch
     {
-        "morning" => "rano medzi 8:00-11:00",
-        "noon" => "na obed medzi 11:00-17:00",
-        _ => "vecer medzi 17:00-21:00"
+        "morning" => Get("Morning"),
+        "noon" => Get("Midday"),
+        _ => Get("Evening")
     };
 }
 

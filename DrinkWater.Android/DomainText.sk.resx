@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ReminderInvalid" xml:space="preserve"><value>Zadaj názov, platné časy vo formáte HH:mm a aspoň jeden deň. Časy sa nesmú opakovať.</value></data>
+  <data name="ReminderListInvalid" xml:space="preserve"><value>Neplatný zoznam pripomienok. Môžeš uložiť najviac 100 pripomienok.</value></data>
+  <data name="ReminderReadFailed" xml:space="preserve"><value>Pripomienky sa nepodarilo načítať.</value></data>
+  <data name="ReminderWriteFailed" xml:space="preserve"><value>Pripomienky sa nepodarilo uložiť.</value></data>
+  <data name="StorageEmpty" xml:space="preserve"><value>Uložené údaje sú prázdne.</value></data>
+  <data name="StorageMissing" xml:space="preserve"><value>V úložisku chýbajú povinné údaje.</value></data>
+  <data name="StorageInvalid" xml:space="preserve"><value>Neplatné uložené údaje.</value></data>
+  <data name="StorageReadFailed" xml:space="preserve"><value>Uložené údaje sa nepodarilo prečítať.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>Uložené nastavenia sú neplatné.</value></data>
+  <data name="HistoryInvalid" xml:space="preserve"><value>Uložená história je neplatná.</value></data>
+  <data name="StorageType" xml:space="preserve"><value>Uložená hodnota má neočakávaný typ.</value></data>
+  <data name="StorageUnavailable" xml:space="preserve"><value>Úložisko nie je dostupné.</value></data>
+  <data name="StorageWriteFailed" xml:space="preserve"><value>Údaje sa nepodarilo uložiť.</value></data>
+  <data name="BackupInvalid" xml:space="preserve"><value>Neplatná záloha.</value></data>
+  <data name="BackupDayInvalid" xml:space="preserve"><value>Záloha obsahuje neplatný deň.</value></data>
+  <data name="BackupEntriesInvalid" xml:space="preserve"><value>Záloha obsahuje neplatné záznamy o pití.</value></data>
+  <data name="BackupTooLarge" xml:space="preserve"><value>Záloha prekračuje povolenú veľkosť 4 MiB.</value></data>
+  <data name="BackupVersionInvalid" xml:space="preserve"><value>V zálohe chýbajú povinné polia alebo má nepodporovanú verziu.</value></data>
+  <data name="BackupEmpty" xml:space="preserve"><value>Prázdna záloha.</value></data>
+  <data name="BackupExportTooLarge" xml:space="preserve"><value>Záloha prekračuje povolenú veľkosť 4 MiB. Históriu môžeš naďalej exportovať vo formáte CSV.</value></data>
+  <data name="ManualRange" xml:space="preserve"><value>Zadaj cieľ od 500 do 5000 ml a počet pripomienok od 1 do 16.</value></data>
+  <data name="ManualTime" xml:space="preserve"><value>Zadaj časy vo formáte HH:mm (00:00 až 23:59). Koniec musí byť neskôr v ten istý deň.</value></data>
+  <data name="RestrictedProfile" xml:space="preserve"><value>Pri tomto odhade sa profil prvkov nevytvára.</value></data>
+  <data name="RestrictedNotes" xml:space="preserve"><value>Automatický odhad sa nepoužil. Uložený cieľ a rozvrh zostali zachované.</value></data>
+  <data name="RestrictedBreakdown" xml:space="preserve"><value>Tvoj uložený cieľ je {0} ml. Nejde o nový výpočet ani potvrdenie vhodnosti cieľa.</value></data>
+  <data name="RestrictedSafety" xml:space="preserve"><value>V dotazníku je označené obmedzenie príjmu tekutín, ochorenie obličiek alebo srdca. V takom prípade aplikácia neurčuje cieľ. Ručne nastav hodnotu dohodnutú s lekárom. Terajší cieľ môže byť predvolený alebo zo staršieho odhadu.</value></data>
+  <data name="BaseWeight" xml:space="preserve"><value>Základ podľa hmotnosti: {0} ml</value></data>
+  <data name="AgeFactor" xml:space="preserve"><value>+{0} ml za vek od 55 rokov (pravidlo modelu)</value></data>
+  <data name="ActivityFactor" xml:space="preserve"><value>+{0} ml za bežnú dennú aktivitu</value></data>
+  <data name="WorkoutFactor" xml:space="preserve"><value>+{0} ml za tréning alebo pohyb ({1} min)</value></data>
+  <data name="SweatFactor" xml:space="preserve"><value>+{0} ml podľa miery potenia</value></data>
+  <data name="ClimateFactor" xml:space="preserve"><value>{0:+0;-0;0} ml podľa podnebia a teploty</value></data>
+  <data name="CoffeeFactor" xml:space="preserve"><value>+{0} ml za kávu (počet porcií: {1})</value></data>
+  <data name="AlcoholFactor" xml:space="preserve"><value>+{0} ml za alkohol (počet porcií: {1})</value></data>
+  <data name="PregnancyFactor" xml:space="preserve"><value>+300 ml za tehotenstvo alebo dojčenie</value></data>
+  <data name="PregnancyAdvice" xml:space="preserve"><value>Počas tehotenstva alebo dojčenia preber tento orientačný odhad so svojím lekárom.</value></data>
+  <data name="BodyFactor" xml:space="preserve"><value>+100 ml za vyššiu telesnú záťaž</value></data>
+  <data name="ChildAdvice" xml:space="preserve"><value>Pre osoby mladšie ako 18 rokov poskytuje model len orientačný odhad. Nenahrádza odporúčanie pediatra.</value></data>
+  <data name="EstimateLine" xml:space="preserve"><value>Odhadovaný denný cieľ: {0} ml. Navrhnutý počet dávok: {1}.</value></data>
+  <data name="NamedEstimateLine" xml:space="preserve"><value>{0} – odhadovaný denný cieľ: {1} ml. Navrhnutý počet dávok: {2}.</value></data>
+  <data name="ModelLimits" xml:space="preserve"><value>Odhad vychádza z pravidiel aplikácie. Koeficienty modelu nie sú klinicky overené a neurčujú tvoju zdravotnú potrebu tekutín.</value></data>
+  <data name="Wellness" xml:space="preserve"><value>Wellness profil: {0}. Zvyčajný pocit: {1}. Percentá prvkov sú ilustračné. Nemerajú zdravotný stav ani neovplyvňujú cieľ.</value></data>
+  <data name="Mixed" xml:space="preserve"><value>zmiešaný</value></data>
+  <data name="Vata" xml:space="preserve"><value>váta</value></data>
+  <data name="Pitta" xml:space="preserve"><value>pitta</value></data>
+  <data name="Kapha" xml:space="preserve"><value>kapha</value></data>
+  <data name="Dry" xml:space="preserve"><value>skôr sucho a veľa energie</value></data>
+  <data name="Balanced" xml:space="preserve"><value>vyrovnane</value></data>
+  <data name="Heated" xml:space="preserve"><value>skôr horúco</value></data>
+  <data name="Heavy" xml:space="preserve"><value>skôr ťažoba a pokoj</value></data>
+  <data name="NoRestrictions" xml:space="preserve"><value>V dotazníku nie sú označené zdravotné obmedzenia. To nepotvrdzuje vhodnosť odhadovaného cieľa.</value></data>
+  <data name="Elements" xml:space="preserve"><value>Vzduch {0} % · Oheň {1} % · Voda {2} % · Zem {3} % · Priestor {4} %</value></data>
+  <data name="OutdatedNotes" xml:space="preserve"><value>Text staršieho odhadu bol odstránený. Tvoj uložený cieľ, rozvrh aj história zostali zachované. Nový odhad sa nevypočítal.</value></data>
+  <data name="OutdatedSafety" xml:space="preserve"><value>Uložený cieľ nie je novým odporúčaním ani potvrdením vhodnosti. Pri zdravotnom obmedzení použi cieľ dohodnutý s lekárom.</value></data>
+  <data name="GoalMet" xml:space="preserve"><value>Dnešný cieľ je splnený. Ďalšie pripomienky dnes nepotrebuješ.</value></data>
+  <data name="AdaptiveSummary" xml:space="preserve"><value>Do cieľa zostáva {0} ml. Počet naplánovaných pripomienok: {1}. Plán sa zameriava na čas {2}.</value></data>
+  <data name="Collecting" xml:space="preserve"><value>Na porovnanie častí dňa zaznamenaj čas pitia aspoň počas troch dní. Chýbajúci záznam ešte neznamená, že si nepil.</value></data>
+  <data name="Morning" xml:space="preserve"><value>08:00 – 11:00</value></data>
+  <data name="Midday" xml:space="preserve"><value>11:00 – 17:00</value></data>
+  <data name="Evening" xml:space="preserve"><value>17:00 – 21:00</value></data>
+  <data name="LowConsistency" xml:space="preserve"><value>Najmenší objem je zaznamenaný v čase {0}. Skontroluj úplnosť záznamov aj nastavenie pripomienok. Chýbajúci záznam ešte neznamená, že si nepil.</value></data>
+  <data name="DownwardTrend" xml:space="preserve"><value>Zaznamenaný objem klesá. Najmenej je zaznamenané v čase {0}. Záznamy nemerajú skutočnú hydratáciu.</value></data>
+  <data name="LowMorning" xml:space="preserve"><value>Ráno je zaznamenaný menší objem ako cez deň. Skontroluj, či zapisuješ všetky dávky. Aplikácia vidí iba zaznamenané pitie.</value></data>
+  <data name="StableTrend" xml:space="preserve"><value>Zaznamenané objemy sú pomerne stabilné. Najmenej je zaznamenané v čase {0}. Porovnanie neposudzuje tvoj zdravotný stav.</value></data>
+  <data name="FirstDrink" xml:space="preserve"><value>Do dnešného cieľa zostáva približne {0} ml. Začni dávkou približne {1} ml.</value></data>
+  <data name="LastDrink" xml:space="preserve"><value>Posledná pripomienka na čas {0}. Daj si približne {1} ml.</value></data>
+  <data name="OtherDrink" xml:space="preserve"><value>V čase {0} zvyčajne zaznamenávaš menej. Skús teraz vypiť približne {1} ml.</value></data>
+</root>

@@ -245,7 +245,8 @@ internal static class StorageChecks
         {
             var node = JsonNode.Parse(Snapshot(state))!.AsObject();
             foreach (var key in new[] { "RecommendationTextVersion", "RecommendedGoalMl", "RecommendedRemindersPerDay",
-                "ElementProfile", "RecommendationNotes", "RecommendationBreakdown", "SafetyMessage" }) node.Remove(key);
+                "ElementProfile", "RecommendationNotes", "RecommendationBreakdown", "SafetyMessage",
+                "AgeAtEstimate", "RemovedOutdatedEstimate" }) node.Remove(key);
             return node.ToJsonString();
         }
         var legacy = AppState.CreateDefault(now);
@@ -277,7 +278,8 @@ internal static class StorageChecks
                 !migrated.RecommendationNotes.Contains("SYNTHETIC_OLD") && !migrated.SafetyMessage.Contains("opatrny rezim") &&
                 migrated.RecommendationBreakdown == "" && migrated.RecommendationTextVersion == AppState.CurrentRecommendationTextVersion,
                 "Old cached numbers and misleading text are discarded before being displayed");
-            check(migrated.RecommendationNotes.Contains("nepocita novy odhad") && migrated.SafetyMessage.Contains("nie je novym odporucanim"),
+            check(migrated.GetRecommendationText().Notes.Contains("No new estimate") &&
+                migrated.GetRecommendationText().SafetyMessage.Contains("not a new recommendation"),
                 "Migration explains that the saved goal is not a new recommendation");
             check(Snapshot(legacyPrefs.Values) == original && legacyPrefs.Commits == 0,
                 "Read-only presentation migration does not rewrite preferences");

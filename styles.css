@@ -79,6 +79,42 @@ select {
   font-weight: 700;
 }
 
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hero-top .eyebrow { margin: 0; }
+
+.language-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--brand-deep);
+  border-radius: 999px;
+}
+
+.language-switch button {
+  width: auto;
+  min-width: 44px;
+  min-height: 42px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-deep);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed="true"] {
+  background: var(--brand-deep);
+  color: white;
+}
+
 h1,
 h2,
 p {

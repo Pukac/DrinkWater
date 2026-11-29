@@ -1,34 +1,38 @@
 <!DOCTYPE html>
-<html lang="sk">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1d7c7a">
   <title>DrinkWater Ritual</title>
-  <link rel="manifest" href="manifest.json">
+  <link id="appManifest" rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#mainContent">Preskocit na zapis vody</a>
+  <a class="skip-link" href="#mainContent" data-sk="Preskočiť na zápis vody">Skip to water log</a>
   <div class="app-shell">
     <header class="hero">
-      <p class="eyebrow">Dennik pitia</p>
+      <div class="hero-top">
+        <p class="eyebrow" data-sk="Pitný denník">Water diary</p>
+        <div class="language-switch" id="languageSwitch" role="group" aria-label="Language">
+          <button id="languageSk" type="button" data-lang="sk" lang="sk" aria-label="SK – slovenčina" aria-pressed="false">SK</button>
+          <button id="languageEn" type="button" data-lang="en" lang="en" aria-label="EN – English" aria-pressed="true">EN</button>
+        </div>
+      </div>
       <h1>DrinkWater Ritual</h1>
-      <p class="hero-copy">
-        Zapis vody, pripomienky pocas otvorenej stranky a orientacny wellness odhad.
-      </p>
+      <p class="hero-copy" data-sk="Zaznamenávaj si vypitú vodu, zapni si pripomienky na otvorenej stránke a vyskúšaj orientačný odhad pitného režimu.">Log your water intake, get reminders while this page is open and explore an estimated daily goal.</p>
       <div class="hero-stats">
         <div class="stat-card">
-          <span class="stat-label">Dnes vypite</span>
+          <span class="stat-label" data-sk="Dnes vypité">Logged today</span>
           <strong id="consumedToday">0 ml</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Denný ciel</span>
+          <span class="stat-label" data-sk="Denný cieľ">Daily goal</span>
           <strong id="goalToday">0 ml</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Dalsia pripomienka</span>
-          <strong id="nextReminder">Nenastavena</strong>
+          <span class="stat-label" data-sk="Ďalšia pripomienka">Next reminder</span>
+          <strong id="nextReminder">Off</strong>
         </div>
       </div>
     </header>
@@ -36,8 +40,8 @@
     <main id="mainContent" class="content" tabindex="-1">
       <section class="panel">
         <div class="section-heading">
-          <h2>Rychly zapis vody</h2>
-          <p>Jednym tuknutim si zapis, kolko si vypil.</p>
+          <h2 data-sk="Rýchly zápis vody">Quick water log</h2>
+          <p data-sk="Ťukni na množstvo vody, ktoré chceš zapísať.">Tap an amount to log a drink.</p>
         </div>
         <div class="quick-actions">
           <button class="water-btn" data-amount="150">+150 ml</button>
@@ -46,10 +50,10 @@
           <button class="water-btn" data-amount="500">+500 ml</button>
         </div>
         <div class="progress-wrap">
-          <div id="dailyProgress" class="progress-bar" role="progressbar" aria-label="Zaznamenany objem vody oproti cielu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="dailyProgress" class="progress-bar" role="progressbar" aria-label="Water logged toward your daily goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="progressFill" class="progress-fill"></div>
           </div>
-          <p id="progressText" class="progress-text">0 % denneho ciela</p>
+          <p id="progressText" class="progress-text">0% of daily goal</p>
           <p id="actionStatus" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
       </section>
@@ -57,117 +61,117 @@
       <section class="panel panel-grid">
         <article>
           <div class="section-heading">
-            <h2>Manualny rezim</h2>
-            <p>Nastavenie pre ludi, ktori uz vedia, co im funguje.</p>
+            <h2 data-sk="Vlastný plán">Custom plan</h2>
+            <p data-sk="Nastav si denný cieľ a časy pripomienok.">Set your daily goal and reminder times.</p>
           </div>
           <form id="manualForm" class="stack">
             <label>
-              Denny ciel vody (ml)
+              <span data-sk="Denný cieľ (ml)">Daily water goal (ml)</span>
               <input type="number" id="manualGoal" min="500" max="5000" step="50" value="2200" required>
             </label>
             <label>
-              Pocet pripomienok denne
+              <span data-sk="Počet pripomienok za deň">Reminders per day</span>
               <input type="number" id="manualReminders" min="1" max="24" value="8" required>
             </label>
             <label>
-              Zaciatok rezimu
+              <span data-sk="Začiatok">Start time</span>
               <input type="time" id="manualStart" value="08:00" required>
             </label>
             <label>
-              Koniec rezimu
+              <span data-sk="Koniec">End time</span>
               <input type="time" id="manualEnd" value="20:00" required>
             </label>
-            <button type="submit" class="primary-btn">Ulozit manualny rezim</button>
+            <button type="submit" class="primary-btn" data-sk="Uložiť vlastný plán">Save custom plan</button>
           </form>
           <p id="manualError" role="alert" aria-atomic="true"></p>
         </article>
 
         <article>
           <div class="section-heading">
-            <h2>Orientacny wellness odhad</h2>
-            <p>Vypocet pouziva pravidla prototypu bez klinickeho overenia. Pri zdravotnom obmedzeni sa nim neriad.</p>
+            <h2 data-sk="Orientačný odhad pitného režimu">Daily goal estimate</h2>
+            <p data-sk="Výpočet používa pravidlá prototypu bez klinického overenia. Pri zdravotných obmedzeniach sa týmto odhadom neriaď.">This prototype uses rules that have not been clinically validated. If you have a medical condition that affects fluid intake, do not rely on this estimate.</p>
           </div>
           <form id="quizForm" class="stack">
             <label>
-              Meno
-              <input type="text" id="name" placeholder="Napriklad Jana">
+              <span data-sk="Meno">Name</span>
+              <input type="text" id="name" placeholder="e.g. Jane">
             </label>
             <label>
-              Datum narodenia
+              <span data-sk="Dátum narodenia">Date of birth</span>
               <input type="date" id="birthDate">
             </label>
             <label>
-              Pohlavie
+              <span data-sk="Pohlavie">Sex</span>
               <select id="sex">
-                <option value="female">Zena</option>
-                <option value="male">Muz</option>
-                <option value="other">Inak / nechcem uviest</option>
+                <option value="female" data-sk="Žena">Female</option>
+                <option value="male" data-sk="Muž">Male</option>
+                <option value="other" data-sk="Iné / nechcem uviesť">Other / prefer not to say</option>
               </select>
             </label>
             <label>
-              Hmotnost (kg)
+              <span data-sk="Hmotnosť (kg)">Weight (kg)</span>
               <input type="number" id="weight" min="30" max="250" step="0.1" value="70">
             </label>
             <label>
-              Vyska (cm)
+              <span data-sk="Výška (cm)">Height (cm)</span>
               <input type="number" id="height" min="120" max="230" step="1" value="170">
             </label>
             <label>
-              Uroven aktivity
+              <span data-sk="Úroveň aktivity">Activity level</span>
               <select id="activity">
-                <option value="low">Nizka</option>
-                <option value="medium" selected>Stredna</option>
-                <option value="high">Vysoka</option>
+                <option value="low" data-sk="Nízka">Low</option>
+                <option value="medium" selected data-sk="Stredná">Moderate</option>
+                <option value="high" data-sk="Vysoká">High</option>
               </select>
             </label>
             <label>
-              Klima / prostredie
+              <span data-sk="Podnebie">Climate</span>
               <select id="climate">
-                <option value="cool">Chladne</option>
-                <option value="temperate" selected>Mierne</option>
-                <option value="hot">Teple / horuce</option>
+                <option value="cool" data-sk="Chladné">Cool</option>
+                <option value="temperate" selected data-sk="Mierne">Temperate</option>
+                <option value="hot" data-sk="Teplé až horúce">Warm to hot</option>
               </select>
             </label>
             <label>
-              Ako sa najcastejsie citis?
+              <span data-sk="Ako sa najčastejšie cítiš?">How do you usually feel?</span>
               <select id="bodySignal">
-                <option value="dry">Skor suchy, citlivy, rychly</option>
-                <option value="balanced" selected>Vyrovnany</option>
-                <option value="heated">Skor horuci, intenzivny, hladny</option>
-                <option value="heavy">Skor tazsi, pokojny, pomalsi</option>
+                <option value="dry" data-sk="Pocit sucha, citlivosť, rýchle tempo">Dry, sensitive and quick</option>
+                <option value="balanced" selected data-sk="V rovnováhe">Balanced</option>
+                <option value="heated" data-sk="Pocit tepla, intenzita, častý hlad">Warm, intense and often hungry</option>
+                <option value="heavy" data-sk="Pocit ťažoby, pokoj, pomalšie tempo">Heavy, calm and slow-paced</option>
               </select>
             </label>
             <label>
-              Prevladajuca dosha
+              <span data-sk="Prevládajúca dóša">Predominant dosha</span>
               <select id="dosha">
-                <option value="vata">Vata</option>
+                <option value="vata" data-sk="Váta">Vata</option>
                 <option value="pitta">Pitta</option>
                 <option value="kapha">Kapha</option>
-                <option value="mixed" selected>Zmiesany profil</option>
+                <option value="mixed" selected data-sk="Zmiešaný profil">Mixed profile</option>
               </select>
             </label>
-            <button type="submit" class="primary-btn">Vypocitat a pouzit odhad</button>
+            <button type="submit" class="primary-btn" data-sk="Vypočítať a použiť odhad">Calculate and apply estimate</button>
           </form>
         </article>
       </section>
 
       <section class="panel">
         <div class="section-heading">
-          <h2>Tvoje odporucanie</h2>
-          <p>Wellness odhad. Pri zdravotnych obmedzeniach je dolezity lekar alebo nutricny odbornik.</p>
+          <h2 data-sk="Tvoj odhad">Your estimate</h2>
+          <p data-sk="Pri zdravotných obmedzeniach preber pitný režim s lekárom alebo odborníkom na výživu.">If you have a medical condition that affects fluid intake, discuss your plan with a doctor or dietitian.</p>
         </div>
         <div class="recommendation-card">
           <div>
-            <span class="result-label">Odporucany denný ciel</span>
+            <span class="result-label" data-sk="Odhadovaný denný cieľ">Estimated daily goal</span>
             <strong id="recommendedGoal">2200 ml</strong>
           </div>
           <div>
-            <span class="result-label">Odporucany pocet davok</span>
-            <strong id="recommendedSchedule">8x denne</strong>
+            <span class="result-label" data-sk="Navrhovaný počet dávok">Suggested number of drinks</span>
+            <strong id="recommendedSchedule">8 per day</strong>
           </div>
           <div>
-            <span class="result-label">Elementovy profil</span>
-            <strong id="elementProfile">Vzduch 20 % · Ohen 20 % · Voda 20 % · Zem 20 % · Priestor 20 %</strong>
+            <span class="result-label" data-sk="Zastúpenie prvkov">Element profile</span>
+            <strong id="elementProfile">Air 20% · Fire 20% · Water 20% · Earth 20% · Space 20%</strong>
           </div>
         </div>
         <div id="recommendationNotes" class="notes"></div>
@@ -175,13 +179,13 @@
 
       <section class="panel">
         <div class="section-heading">
-          <h2>Upozornenia</h2>
-          <p>Pripomienky funguju iba v tejto otvorenej stranke. Po obnoveni stranky ich spusti znova. Prehliadac ich moze oneskorit; oneskorenia nad 5 minut sa vynechaju.</p>
+          <h2 data-sk="Upozornenia">Notifications</h2>
+          <p data-sk="Pripomienky fungujú, kým je táto stránka otvorená. Po jej opätovnom načítaní ich spusti znova. Prehliadač ich môže oneskoriť. Pri oneskorení nad päť minút sa pripomienka vynechá.">Reminders work while this page is open. Start them again after reloading the page. Your browser may delay reminders. Reminders more than five minutes late are skipped.</p>
         </div>
         <div class="notification-row">
-          <button id="enableNotifications" class="secondary-btn">Povolit upozornenia</button>
-          <button id="startReminders" class="primary-btn">Spustit pripomienky</button>
-          <button id="stopReminders" class="ghost-btn">Zastavit</button>
+          <button id="enableNotifications" class="secondary-btn" data-sk="Povoliť upozornenia">Allow notifications</button>
+          <button id="startReminders" class="primary-btn" data-sk="Spustiť pripomienky">Start reminders</button>
+          <button id="stopReminders" class="ghost-btn" data-sk="Zastaviť">Stop</button>
         </div>
         <ul id="scheduleList" class="schedule-list"></ul>
         <p id="storageStatus" role="status" aria-live="polite"></p>

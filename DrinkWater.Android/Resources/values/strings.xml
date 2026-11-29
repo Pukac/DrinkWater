@@ -1,3 +1,3 @@
 <resources>
-    <string name="app_name">DrinkWater Ritual</string>
+    <string name="app_name" translatable="false">DrinkWater Ritual</string>
 </resources>

@@ -18,7 +18,7 @@ public sealed class CustomReminder
             Times.Distinct().Count() != Times.Count || Times.Any(t => !TryTime(t, out _)) ||
             Days is null || Days.Count is < 1 or > 7 || Days.Distinct().Count() != Days.Count ||
             Days.Any(d => !Enum.IsDefined(d)))
-            throw new InvalidDataException("Vypln nazov, platne casy HH:mm a aspon jeden den. Casy sa nesmu opakovat.");
+            throw new InvalidDataException(DomainText.Get("ReminderInvalid"));
     }
 
     public static bool TryTime(string? value, out TimeSpan time) =>
@@ -28,7 +28,7 @@ public sealed class CustomReminder
     {
         if (reminders is null || reminders.Count > 100 || reminders.Any(r => r is null) ||
             reminders.Select(r => r.Id).Distinct().Count() != reminders.Count)
-            throw new InvalidDataException("Neplatny zoznam pripomienok (maximum 100).");
+            throw new InvalidDataException(DomainText.Get("ReminderListInvalid"));
         foreach (var reminder in reminders) reminder.Validate();
     }
 

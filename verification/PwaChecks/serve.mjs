@@ -8,6 +8,7 @@ const files = new Map([
   ["/", ["index.html", "text/html"]], ["/index.html", ["index.html", "text/html"]],
   ["/app.js", ["app.js", "text/javascript"]], ["/sw.js", ["sw.js", "text/javascript"]],
   ["/styles.css", ["styles.css", "text/css"]], ["/manifest.json", ["manifest.json", "application/manifest+json"]],
+  ["/manifest-sk.json", ["manifest-sk.json", "application/manifest+json"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]]
 ]);
 

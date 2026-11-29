@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.OS;
+using System.Globalization;
 
 namespace DrinkWater.Android;
 
@@ -19,19 +20,30 @@ public class ReminderReceiver : BroadcastReceiver
     public override async void OnReceive(Context? context, Intent? intent)
     {
         if (context is null || intent is null) return;
-        var app = context.ApplicationContext ?? context;
+        using var app = AppLanguage.Wrap(context.ApplicationContext ?? context);
         var pending = GoAsync();
         try
         {
             if (await AppWork.Run(() => Receive(app, intent)))
-                global::Android.Widget.Toast.MakeText(app, "Zapisanych 250 ml.", global::Android.Widget.ToastLength.Short)?.Show();
+                global::Android.Widget.Toast.MakeText(app, app.GetString(Resource.String.notification_logged), global::Android.Widget.ToastLength.Short)?.Show();
         }
         catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
         {
-            global::Android.Util.Log.Error("DrinkWater", "Vodna pripomienka pozastavena: " + ex.GetType().Name);
+            global::Android.Util.Log.Error("DrinkWater", "Water reminder paused: " + ex.GetType().Name);
             ((NotificationManager?)context.GetSystemService(Context.NotificationService))?.Cancel(100);
         }
         finally { pending?.Finish(); }
+    }
+
+    internal static void EnsureChannel(Context context)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
+        var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
+        using var channel = new NotificationChannel(ChannelId, context.GetString(Resource.String.notification_channel_name), NotificationImportance.High)
+        {
+            Description = context.GetString(Resource.String.notification_channel_details)
+        };
+        manager?.CreateNotificationChannel(channel);
     }
 
     private static bool Receive(Context context, Intent intent)
@@ -65,7 +77,8 @@ public class ReminderReceiver : BroadcastReceiver
             var canNotify = current.RemindersEnabled && ReminderScheduler.CanNotify(context);
             show = current.RemindersEnabled && due && (current.EveningReminder ? eveningDueToday : inWindow) &&
                 current.ConsumedMl < current.GoalMl && canNotify;
-            if (show && current.EveningReminder) current.LastEveningReminderDate = now.ToString("yyyy-MM-dd");
+            if (show && current.EveningReminder)
+                current.LastEveningReminderDate = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             ReminderScheduler.Plan(current, instant, canNotify, preservePending: !due, preserveEveningPending: !due);
         }, committed => ReminderScheduler.TryApply(context, committed));
         StateChanged?.Invoke(state);
@@ -82,11 +95,11 @@ public class ReminderReceiver : BroadcastReceiver
         var openPending = PendingIntent.GetActivity(context, 100, openIntent,
             PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
         var message = state.EveningReminder
-            ? $"Dnes mas zaznamenanych {state.ConsumedMl} ml z ciela {state.GoalMl} ml. Do ciela zostava {Math.Max(0, state.GoalMl - state.ConsumedMl)} ml."
-            : $"Dnes mas zaznamenanych {state.ConsumedMl} ml z ciela {state.GoalMl} ml. Cas na kratku prestavku?";
+            ? string.Format(AppLanguage.SelectedCulture, context.GetString(Resource.String.notification_evening),
+                state.ConsumedMl, state.GoalMl, Math.Max(0, state.GoalMl - state.ConsumedMl))
+            : string.Format(AppLanguage.SelectedCulture, context.GetString(Resource.String.notification_day), state.ConsumedMl, state.GoalMl);
         var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
-        if (OperatingSystem.IsAndroidVersionAtLeast(26))
-            manager?.CreateNotificationChannel(new NotificationChannel(ChannelId, "DrinkWater pripomienky", NotificationImportance.Default));
+        EnsureChannel(context);
 
 #pragma warning disable CA1422 // API 24-25 need the pre-channel constructor; API 26+ uses a channel.
         var builder = OperatingSystem.IsAndroidVersionAtLeast(26)
@@ -95,14 +108,14 @@ public class ReminderReceiver : BroadcastReceiver
 #pragma warning restore CA1422
 
         var notification = builder
-            .SetContentTitle(state.EveningReminder ? "Vecerny prehlad pitia" : "Cas na vodu")
+            .SetContentTitle(context.GetString(state.EveningReminder ? Resource.String.notification_evening_title : Resource.String.notification_day_title))
             .SetContentText(message)
             .SetSmallIcon(Resource.Drawable.ic_water_notification)
             .SetContentIntent(openPending)
             .SetAutoCancel(true)
             .AddAction(new Notification.Action.Builder(
                 global::Android.Graphics.Drawables.Icon.CreateWithResource(context, Resource.Drawable.ic_water_notification),
-                "Vypite 250 ml", drinkPending).Build())
+                context.GetString(Resource.String.notification_drink), drinkPending).Build())
             .Build();
 
         manager?.Notify(100, notification);

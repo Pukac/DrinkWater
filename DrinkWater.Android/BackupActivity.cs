@@ -8,8 +8,8 @@ using System.Text.Json;
 
 namespace DrinkWater.Android;
 
-[Activity(Label = "Export a zaloha", Exported = false, Theme = "@style/MainTheme")]
-public class BackupActivity : Activity
+[Activity(Label = "@string/backup_title", Exported = false, Theme = "@style/MainTheme")]
+public class BackupActivity : LocalizedActivity
 {
     private const int Csv = 701, Json = 702, Import = 703, Recovery = 704;
     private readonly CancellationTokenSource _lifetime = new();
@@ -23,17 +23,17 @@ public class BackupActivity : Activity
         var padding = (int)(20 * Resources!.DisplayMetrics!.Density);
         layout.SetPadding(padding, padding, padding, padding);
         layout.AddView(new TextView(this) {
-            Text = "Tvoje data\n\nSystemove zalohovanie a prenos dat appky su vylucene. Pred odinstalovanim alebo zmenou telefonu si uloz JSON zalohu.\n\nCSV obsahuje denne sucty a jednotlive davky vody. JSON zaloha obsahuje historiu, manualny rezim a vlastne pripomienky vratane ich poznamok, bez zdravotneho dotaznika. Subory nie su sifrovane; vybrate ulozisko ich moze synchronizovat do cloudu. Poznamky mozu obsahovat citlive udaje.\n\nObnovenie nahradi historiu, rezim aj vlastne pripomienky. Platny miestny dotaznik sa zachova. Vsetky pripomienky potom zapni znova. Stara zaloha bez vlastnych pripomienok ich zoznam vymaze.",
+            Text = GetString(Resource.String.backup_intro),
             TextSize = 18
         });
-        AddButton(layout, "Export historie CSV", () => Pick(Csv, "text/csv", "csv"));
-        AddButton(layout, "Ulozit zalohu JSON", () => Pick(Json, "application/json", "json"));
-        AddButton(layout, "Obnovit zalohu", () => Pick(Import, "application/json", "json"));
-        layout.AddView(new TextView(this) { Text = "Pri chybe uloziska najprv uloz kopiu povodnych dat. Kopia obsahuje aj osobne a zdravotne odpovede, nie je sifrovana a moze byt poskodena. Nie je to bezna JSON zaloha a appka ju automaticky neobnovi." });
-        AddButton(layout, "Ulozit kopiu povodnych dat (citlive)", () => Pick(Recovery, "application/json", "json"));
+        AddButton(layout, GetString(Resource.String.backup_csv), () => Pick(Csv, "text/csv", "csv"));
+        AddButton(layout, GetString(Resource.String.backup_json), () => Pick(Json, "application/json", "json"));
+        AddButton(layout, GetString(Resource.String.backup_restore), () => Pick(Import, "application/json", "json"));
+        layout.AddView(new TextView(this) { Text = GetString(Resource.String.backup_copy_info) });
+        AddButton(layout, GetString(Resource.String.backup_copy), () => Pick(Recovery, "application/json", "json"));
         _progress = new ProgressBar(this) { Visibility = ViewStates.Gone };
         layout.AddView(_progress);
-        AddButton(layout, "Spat", Finish);
+        AddButton(layout, GetString(Resource.String.action_back), Finish);
         var scroll = new ScrollView(this);
         scroll.AddView(layout);
         SetContentView(scroll);
@@ -56,7 +56,7 @@ public class BackupActivity : Activity
         if (code != Import) intent.PutExtra(Intent.ExtraTitle,
             $"DrinkWater-{(code == Recovery ? "recovery-" : "")}{DateTime.Now:yyyy-MM-dd-HHmmss}.{extension}");
         try { StartActivityForResult(intent, code); }
-        catch (ActivityNotFoundException) { ShowMessage("Vyber suborov nie je dostupny."); }
+        catch (ActivityNotFoundException) { ShowMessage(GetString(Resource.String.backup_no_picker)); }
     }
 
     protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
@@ -99,16 +99,16 @@ public class BackupActivity : Activity
                 writer.Write(text);
             });
             if (!cancellation.IsCancellationRequested)
-                ShowMessage(requestCode == Recovery ? "Kopia povodnych dat ulozena. Nie je urcena na automaticku obnovu." : "Subor ulozeny.");
+                ShowMessage(requestCode == Recovery ? GetString(Resource.String.backup_copy_saved) : GetString(Resource.String.backup_saved));
         }
         catch (System.OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (InvalidDataException ex)
         {
-            ShowMessage("Subor sa nepodarilo spracovat. " + ex.Message);
+            ShowMessage(FormatText(Resource.String.backup_file_error, ex.Message));
         }
         catch (Exception ex) when (ex is IOException or JsonException or Java.Lang.Exception or InvalidOperationException)
         {
-            ShowMessage("Subor sa nepodarilo spracovat. Skontroluj format a pristup k suboru.");
+            ShowMessage(GetString(Resource.String.backup_process_failed));
         }
         finally { if (!IsDestroyed) SetBusy(false); }
     }
@@ -130,13 +130,13 @@ public class BackupActivity : Activity
     private void ConfirmRestore(WaterBackup backup, bool replaceDamagedState)
     {
         var dialog = new AlertDialog.Builder(this);
-        dialog.SetTitle("Obnovit zalohu?");
-        dialog.SetMessage($"Zaloha obsahuje {backup.History.Count} dni, ciel {backup.GoalMl} ml a {backup.CustomReminders.Count} vlastnych pripomienok. Nahradi aktualnu historiu, rezim aj vlastne pripomienky. Vsetky pripomienky budu vypnute. " +
+        dialog.SetTitle(GetString(Resource.String.backup_restore_confirm));
+        dialog.SetMessage(FormatText(Resource.String.backup_restore_summary, backup.History.Count, backup.GoalMl, backup.CustomReminders.Count) + " " +
             (replaceDamagedState
-                ? "POVODNE UDAJE SU POSKODENE. Miestny dotaznik sa neda bezpecne zachovat a bude nahradeny predvolenymi odpovedami. Pred potvrdenim odporucame zrusit obnovu a ulozit kopiu povodnych dat."
-                : "Miestny dotaznik zostane zachovany. Najprv si mozes ulozit aktualnu zalohu."));
-        dialog.SetNegativeButton("Zrusit", (_, _) => { });
-        dialog.SetPositiveButton("Obnovit", async (_, _) => await RestoreAsync(backup, replaceDamagedState));
+                ? GetString(Resource.String.backup_restore_damaged)
+                : GetString(Resource.String.backup_restore_intact)));
+        dialog.SetNegativeButton(GetString(Resource.String.action_cancel), (_, _) => { });
+        dialog.SetPositiveButton(GetString(Resource.String.action_restore), async (_, _) => await RestoreAsync(backup, replaceDamagedState));
         dialog.Show();
     }
 
@@ -155,12 +155,12 @@ public class BackupActivity : Activity
                 catch (Java.Lang.Exception) { return false; }
                 return waterSynced && customSynced;
             });
-            ShowMessage(alarmsSynced ? "Historia a rezim obnovene. Pripomienky su vypnute."
-                : "Historia a rezim obnovene. Systemove pripomienky sa nepodarilo aktualizovat.");
+            ShowMessage(alarmsSynced ? GetString(Resource.String.backup_restored)
+                : GetString(Resource.String.backup_restore_schedule_failed));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
-            ShowMessage("Obnovenie sa nepodarilo dokoncit.");
+            ShowMessage(GetString(Resource.String.backup_restore_failed));
         }
         finally { if (!IsDestroyed) SetBusy(false); }
     }

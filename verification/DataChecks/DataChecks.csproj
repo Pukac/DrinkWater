@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../DrinkWater.Android/Resources/values/*.xml" Link="LocaleResources/values/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../DrinkWater.Android/Resources/values-sk/*.xml" Link="LocaleResources/values-sk/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../DrinkWater.Android/DomainText.cs" Link="DomainText.cs" />
+    <EmbeddedResource Include="../../DrinkWater.Android/DomainText*.resx" Link="%(Filename)%(Extension)">
+      <ManifestResourceName>DrinkWater.Android.%(Filename)</ManifestResourceName>
+    </EmbeddedResource>
     <Compile Include="../../DrinkWater.Android/AppState.cs" Link="AppState.cs" />
     <Compile Include="../../DrinkWater.Android/AppStateStore.cs" Link="AppStateStore.cs" />
     <Compile Include="../../DrinkWater.Android/HydrationCalculator.cs" Link="HydrationCalculator.cs" />

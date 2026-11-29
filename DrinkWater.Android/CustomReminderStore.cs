@@ -11,7 +11,7 @@ public sealed class CustomReminderStore(Context context)
     public List<CustomReminder> Load()
     {
         var reminders = JsonSerializer.Deserialize<List<CustomReminder>>(_prefs.GetString(StorageKey, "[]")!)
-            ?? throw new InvalidDataException("Pripomienky sa nepodarilo nacitat.");
+            ?? throw new InvalidDataException(DomainText.Get("ReminderReadFailed"));
         Validate(reminders);
         return reminders;
     }
@@ -20,7 +20,7 @@ public sealed class CustomReminderStore(Context context)
     {
         Validate(reminders);
         if (!_prefs.Edit()!.PutString(StorageKey, JsonSerializer.Serialize(reminders))!.Commit())
-            throw new IOException("Pripomienky sa nepodarilo ulozit.");
+            throw new IOException(DomainText.Get("ReminderWriteFailed"));
     }
 
     public static void Validate(List<CustomReminder> reminders) => CustomReminder.ValidateAll(reminders);

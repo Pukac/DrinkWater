@@ -7,8 +7,16 @@ internal static class AppWork
         new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, maxConcurrencyLevel: 1).ExclusiveScheduler;
 
     public static Task<T> Run<T>(Func<T> work) =>
-        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.DenyChildAttach, StateQueue);
+        Task.Factory.StartNew(() =>
+        {
+            AppLanguage.ApplyThreadCulture();
+            return work();
+        }, CancellationToken.None, TaskCreationOptions.DenyChildAttach, StateQueue);
 
     public static Task Run(Action work) =>
-        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.DenyChildAttach, StateQueue);
+        Task.Factory.StartNew(() =>
+        {
+            AppLanguage.ApplyThreadCulture();
+            work();
+        }, CancellationToken.None, TaskCreationOptions.DenyChildAttach, StateQueue);
 }

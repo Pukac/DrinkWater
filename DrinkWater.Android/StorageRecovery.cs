@@ -14,12 +14,15 @@ public static class StorageRecovery
         var layout = new LinearLayout(activity) { Orientation = Orientation.Vertical };
         var padding = (int)(20 * activity.Resources!.DisplayMetrics!.Density);
         layout.SetPadding(padding, padding, padding, padding);
+        var selector = (RadioGroup)activity.LayoutInflater.Inflate(Resource.Layout.language_selector, layout, false)!;
+        AppLanguage.BindSelector(selector, activity.Recreate);
+        layout.AddView(selector);
         layout.AddView(new TextView(activity) { TextSize = 20,
-            Text = "Udaje nie su dostupne\n\nUlozene udaje sa nepodarilo bezpecne nacitat alebo ulozit. Bezne zapisovanie je pozastavene; poskodene data nenahradzame predvolenym stavom.\n\nNajprv si v Export a obnova dat uloz kopiu povodnych dat. Obsahuje aj osobne a zdravotne odpovede a nie je sifrovana. Potom mozes potvrdit obnovu z platnej JSON zalohy. Ak sa miestny dotaznik neda precitat, obnova ho nahradi predvolenymi odpovedami.\n\nPo obnove sa vrat a stlac Skusit nacitat znova. Bez platnej zalohy nevieme slubit automaticku opravu. Kopiu si ponechaj na pripadnu rucnu zachranu; data appky zatial nemaz." });
-        var backup = new Button(activity) { Text = "Export a obnova dat" };
+            Text = activity.GetString(Resource.String.recovery_instructions) });
+        var backup = new Button(activity) { Text = activity.GetString(Resource.String.recovery_export) };
         backup.Click += (_, _) => activity.StartActivity(new Intent(activity, typeof(BackupActivity)));
         layout.AddView(backup);
-        var retry = new Button(activity) { Text = "Skusit nacitat znova" };
+        var retry = new Button(activity) { Text = activity.GetString(Resource.String.recovery_retry) };
         retry.Click += (_, _) => activity.Recreate();
         layout.AddView(retry);
         var scroll = new ScrollView(activity);

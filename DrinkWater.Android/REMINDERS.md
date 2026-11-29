@@ -1,45 +1,58 @@
-# Nastavenie upozorneni
+<a id="nastavenie-upozorneni"></a>
 
-V casti Upozornenia vyber rezim a stlac Ulozit nastavenie upozorneni.
+# Nastavenie upozornení
 
-Zaciatok a koniec denneho rozsahu musia byt HH:mm (00:00 az 23:59),
-koniec neskor ako zaciatok v rovnakom dni. Rozsah cez polnoc nie je podporovany.
-Pri ukladani manualneho rezimu sa kontroluje aj ciel 500 az 5000 ml a
-pocet 1 az 16 pripomienok. Pri chybe zostanu ulozene nastavenia aj historia
-nezmenene; oprav vstup a ulozenie zopakuj.
+Pri prvom spustení je aplikácia v angličtine. Ak chceš postupovať podľa
+slovenských názvov, vpravo hore na hlavnej obrazovke stlač **SK**. Vo **Viac →
+Upozornenia** vyber režim a stlač **Uložiť nastavenia pripomienok**.
 
-- Pripominat kazdy pohar: nastav zaciatok, koniec a frekvenciu (1 az 16). Interval je dlzka denneho rozsahu delena touto hodnotou, najmenej 45 minut. Nie je to zaruceny pocet dorucenych upozorneni. Zapis vody odlozi dalsiu pripomienku; otvorenie appky alebo navrat na hlavnu obrazovku platny termin neposuva.
-- Raz denne vecer: nastav cas HH:mm, predvolene 20:00. Upozornenie ukaze dnesne mnozstvo a zvysok do ciela; najviac raz za miestny kalendarny den.
-- Vypnute: zrusi naplanovane pripomienky aj zobrazene upozornenie.
+Začiatok a koniec denného rozsahu zadaj v tvare HH:mm od 00:00 do 23:59.
+Koniec musí nasledovať po začiatku v ten istý deň. Rozsah cez polnoc aplikácia
+nepodporuje. Pri uložení manuálneho plánu sa kontroluje aj cieľ od 500 do 5000 ml
+a počet od 1 do 16 pripomienok. Pri chybe oprav vstup a zopakuj uloženie.
+Dovtedy zostanú v platnosti pôvodné nastavenia aj história.
 
-Pri splnenom cieli sa dalsie upozornenia v ten den nezobrazuju. Android moze dorucenie odlozit. Vecerne upozornenie oneskorene do dalsieho dna sa nezobrazi.
+- **Pri každom pohári** nastav začiatok, koniec a počet pripomienok od 1 do 16. Dĺžka denného rozsahu vydelená týmto počtom určuje interval. Najkratší interval je 45 minút. Skutočný počet doručených upozornení sa môže líšiť. Zápis vody odloží ďalšiu pripomienku. Platný termín zostáva rovnaký aj po otvorení aplikácie alebo návrate na hlavnú obrazovku.
+- **Raz denne večer** nastav čas v tvare HH:mm. Predvolený čas je 20:00. Upozornenie ukáže dnešné množstvo a zvyšok do cieľa najviac raz za miestny kalendárny deň.
+- **Vypnuté** zruší naplánované pitné pripomienky aj zobrazené pitné upozornenie. Vlastné pripomienky majú samostatné nastavenia.
 
-Priklad: pri rozsahu 08:00 az 20:00 a frekvencii 8 je interval 90 minut.
-Ak je kontrola naplanovana na 09:30, otvorenie o 09:29 ju ponecha na 09:30.
-Zapis vody o 09:29 ju posunie na 10:59, pokial ciel este nie je splneny.
-Aj oneskoreny termin sa pri otvoreni zachova, ak patri dnesku a denny
-rozsah este neskoncil. Po doruceni sa naplanuje dalsia kontrola.
-Ulozenie noveho planu, vymazanie dneska a zmena systemoveho casu alebo
-pasma plan prepocitaju. Po restarte sa platny ulozeny termin obnovi.
+Po dosiahnutí cieľa sa v daný deň ďalšie pitné upozornenia nezobrazia. Android
+môže doručenie oddialiť. Večerné upozornenie oneskorené do ďalšieho dňa sa vynechá.
 
-Ulozenie alebo vypnutie rezimu pouzije najnovsi ulozeny stav, vratane davok
-pridanych z notifikacie. Pri poskodenom alebo nedostupnom stave sa vodne
-operacie pozastavia bez zapisu predvolenych udajov. Postup je v
-[navode na obnovu uloziska](README.md#ked-je-ulozisko-poskodene).
+Pri rozsahu od 08:00 do 20:00 a počte 8 vychádza interval 90 minút.
+Ak kontrola pripadá na 09:30, otvorenie aplikácie o 09:29 termín zachová.
+Zápis vody o 09:29 ho posunie na 10:59, pokiaľ cieľ ešte nie je splnený.
+Pri otvorení sa zachová aj oneskorený termín, ak patrí dnešku a denný rozsah
+ešte trvá. Po doručení sa naplánuje ďalšia kontrola. Uloženie nového plánu,
+vymazanie dnešných záznamov alebo zmena systémového času či pásma plán prepočíta.
+Po reštarte sa platný uložený termín obnoví.
 
-Vlastne pripomienky pouzivaju miestny kalendar a konkretny UTC okamih.
-Neexistujuci jarny cas sa posunie na prvu platnu minutu; pri jesennom
-opakovani hodiny sa zvoli neskorsi vyskyt (v Bratislave standardny cas).
-Napriklad 25.10.2026 o 02:30 sa pouzije 02:30 +01:00, aj ked je appka
-otvorena pocas prveho vyskytu 02:50 +02:00. Druhykrat za rovnaky termin
-sa pripomienka neplanuje. Alarmy nadalej nie su presnym budikom.
+Uloženie alebo vypnutie režimu vychádza z najnovšieho uloženého stavu vrátane
+dávok pridaných z upozornenia. Pri poškodenom alebo nedostupnom stave sa zápis
+pozastaví bez uloženia predvolených údajov. [Návod na obnovu úložiska](README.md#ked-je-ulozisko-poskodene)
 
-Starsie ulozene nastavenia zostavaju zachovane: zapnute pripomienky pouzivaju priebezny rezim, vypnute zostavaju vypnute. JSON zaloha obsahuje aj vecerny cas; po obnove zostavaju pripomienky vypnute, ako doteraz.
+Vlastné pripomienky používajú miestny kalendár a konkrétny okamih UTC. Chýbajúci
+čas pri jarnom posune hodín sa presunie na prvú platnú minútu. Pri jesennom
+opakovaní hodiny sa zvolí neskorší výskyt, v Bratislave štandardný čas. Napríklad
+25. 10. 2026 sa pre termín 02:30 použije 02:30 +01:00 aj vtedy, keď aplikáciu
+otvoríš počas prvého výskytu hodiny o 02:50 +02:00. Pre rovnaký termín sa naplánuje
+jedno upozornenie. Aj tieto alarmy sú približné.
 
-Kontroly vecerneho a priebezneho planu, vlastnych pripomienok, DST a limitu 100 poloziek
-(z korena repozitara, bez zmeny systemovych hodin):
+Skoršie uložené nastavenia sa zachovajú. Zapnuté pitné pripomienky použijú
+priebežný režim a vypnuté zostanú vypnuté. Záloha JSON obsahuje aj večerný čas.
+Po obnovení zo zálohy sa pripomienky vždy vypnú. Jazyk rozhrania zostáva miestnou
+voľbou cieľového telefónu. Vlastné názvy a poznámky sa obnovia v pôvodnom znení.
 
-    dotnet build verification/ReminderChecks/ReminderChecks.csproj
-    dotnet verification/ReminderChecks/bin/Debug/net10.0/ReminderChecks.dll
+Kontroly večerného a priebežného plánu, vlastných pripomienok, prechodu medzi
+letným a zimným časom aj limitu 100 položiek spusti z koreňa repozitára.
+Systémové hodiny pri tom netreba meniť.
 
-Na telefone treba overit prepnutie vsetkych troch rezimov, ulozenie a opatovne otvorenie aplikacie, dorucenie na pozadi, odlozenie po zapise vody, potlacenie pri splnenom cieli, zmenu casu, restart telefonu a odmietnute povolenie upozorneni.
+```powershell
+dotnet build verification/ReminderChecks/ReminderChecks.csproj
+dotnet verification/ReminderChecks/bin/Debug/net10.0/ReminderChecks.dll
+```
+
+Na telefóne over prepnutie všetkých troch režimov, uloženie po opätovnom otvorení
+aplikácie, doručenie na pozadí, odklad po zápise vody, potlačenie pri splnenom
+cieli, zmenu času, reštart telefónu aj zamietnuté povolenie. Po zmene jazyka
+skontroluj nasledujúce pitné upozornenie aj jeho akciu **Zapísať 250 ml**.

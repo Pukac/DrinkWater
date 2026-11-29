@@ -1,8 +1,11 @@
 using System.Text.Json;
+using System.Globalization;
 using DrinkWater.Android;
 
+CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 var day = new DateTime(2026, 10, 12);
 var checks = 0;
+LocalizationChecks.Run(Check);
 void Check(bool condition, string label)
 {
     if (!condition) throw new Exception(label);
@@ -278,9 +281,9 @@ foreach (var goal in new[] { 500, 1000, 2500, 5000 })
         "Production recommendation action preserves plan, intake and historical goals");
     Check(restricted.RecommendedGoalMl == goal && restricted.RecommendedRemindersPerDay == 3,
         "Displayed values reflect the retained settings rather than a stale estimate");
-    Check(restricted.RecommendationNotes.Contains("Automaticky odhad sa nepouzil") &&
-        restricted.SafetyMessage.Contains("neurcuje ciel") &&
-        restricted.RecommendationBreakdown.Contains("Nejde o novy vypocet"),
+    var text = restricted.GetRecommendationText();
+    Check(text.Notes.Contains("No automatic estimate") && text.SafetyMessage.Contains("does not set a goal") &&
+        text.Breakdown.Contains("not a new calculation"),
         "Restricted result explains that the retained goal is not newly calculated");
     var loaded = JsonSerializer.Deserialize<AppState>(Snapshot(restricted))!;
     loaded.UpdateRecommendation(day.AddHours(20));
@@ -292,7 +295,7 @@ foreach (var goal in new[] { 500, 1000, 2500, 5000 })
 var defaultRestricted = AppState.CreateDefault(day);
 defaultRestricted.HasFluidRestriction = true;
 defaultRestricted.UpdateRecommendation(day);
-Check(defaultRestricted.GoalMl == 2200 && defaultRestricted.SafetyMessage.Contains("predvoleny"),
+Check(defaultRestricted.GoalMl == 2200 && defaultRestricted.GetRecommendationText().SafetyMessage.Contains("default"),
     "A default goal is retained without representing it as a clinician-approved limit");
 
 var unrestricted = LoggedDay();
@@ -303,13 +306,13 @@ Check(estimated.PlanCalculated && unrestricted.GoalMl == 2700 && unrestricted.St
     unrestricted.EndTime == "20:30", "Unrestricted questionnaire still applies the existing estimate and schedule");
 Check(unrestricted.ConsumedMl == 500 && Snapshot(Record(unrestricted, day).Events) == intakeBeforeEstimate,
     "Applying an unrestricted estimate preserves logged intake");
-Check(unrestricted.RecommendationNotes.Contains("nie su klinicky overene") &&
-    unrestricted.SafetyMessage.Contains("To nepotvrdzuje vhodnost"),
+Check(unrestricted.GetRecommendationText().Notes.Contains("not been clinically validated") &&
+    unrestricted.GetRecommendationText().SafetyMessage.Contains("does not confirm"),
     "Unrestricted wording does not claim clinical validation or confirm safety");
 unrestricted.HasHeartCondition = true;
 var estimatedPlan = PlanSnapshot(unrestricted);
 unrestricted.UpdateRecommendation(day);
-Check(PlanSnapshot(unrestricted) == estimatedPlan && unrestricted.SafetyMessage.Contains("starsieho odhadu"),
+Check(PlanSnapshot(unrestricted) == estimatedPlan && unrestricted.GetRecommendationText().SafetyMessage.Contains("earlier estimate"),
     "Marking a condition retains an earlier estimate without endorsing it");
 unrestricted.ApplyManualPlan(new ManualPlan(1000, 3, "09:00", "21:00"), day);
 unrestricted.UpdateRecommendation(day);
@@ -328,7 +331,7 @@ fixedStats.History.Add(new DailyHydrationRecord { Date = "2099-01-01", ConsumedM
 var stats = fixedStats.CalculateStats(7, fixedDay);
 Check(stats.TotalConsumedMl == 1000 && stats.ActiveDays == 2 && stats.GoalHitDays == 2,
     "Statistics use the supplied date window and exclude future-labelled data");
-Check(stats.CurrentStreak == 2 && stats.ChartPoints.Last().Label == "15.11" && stats.AveragePerDayMl == 143,
+Check(stats.CurrentStreak == 2 && stats.ChartPoints.Last().Label == "11/15" && stats.AveragePerDayMl == 143,
     "Streak, chart and average share the supplied local day");
 Check(fixedStats.GenerateInsights(fixedDay).Stats30.CurrentStreak == 2 &&
     fixedStats.GenerateInsights(fixedDay).Stats7.TotalConsumedMl == stats.TotalConsumedMl,

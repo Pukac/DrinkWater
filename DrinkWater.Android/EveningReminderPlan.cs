@@ -12,10 +12,10 @@ public static class EveningReminderPlan
         var evening = now.Date.Add(eveningTime);
         if (!goalReached && pending is { } scheduled && scheduled == evening && IsDue(now, scheduled, lastShownDate))
             return scheduled;
-        return evening <= now || goalReached || lastShownDate == now.ToString("yyyy-MM-dd")
+        return evening <= now || goalReached || lastShownDate == now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             ? evening.AddDays(1) : evening;
     }
 
     public static bool IsDue(DateTime now, DateTime scheduled, string lastShownDate) =>
-        scheduled <= now && scheduled.Date == now.Date && lastShownDate != now.ToString("yyyy-MM-dd");
+        scheduled <= now && scheduled.Date == now.Date && lastShownDate != now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

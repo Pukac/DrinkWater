@@ -19,7 +19,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hydration intelligence"
+                android:text="@string/screen_insights_tag"
                 android:textAllCaps="true"
                 android:textColor="@color/dw_accent"
                 android:textSize="12sp"
@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Insights"
+                android:text="@string/screen_insights_title"
                 android:textColor="@color/dw_text"
                 android:textStyle="bold"
                 android:textSize="30sp" />
@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Smart odporucanie"
+                android:text="@string/screen_insights_summary"
                 android:textColor="@color/dw_muted" />
         </LinearLayout>
 
@@ -56,7 +56,7 @@
                 android:layout_weight="1"
                 android:background="@drawable/card_primary_soft"
                 android:padding="18dp"
-                android:text="7 dni"
+                android:text="@string/screen_days_7"
                 android:textColor="@color/dw_text" />
             <TextView
                 android:id="@+id/card30Text"
@@ -66,7 +66,7 @@
                 android:layout_weight="1"
                 android:background="@drawable/card_accent_soft"
                 android:padding="18dp"
-                android:text="30 dni"
+                android:text="@string/screen_days_30"
                 android:textColor="@color/dw_text" />
         </LinearLayout>
 
@@ -80,7 +80,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Graf 7 dni"
+                android:text="@string/screen_chart_7"
                 android:textColor="@color/dw_text"
                 android:textStyle="bold" />
             <DrinkWater.Android.DailyBarChartView
@@ -100,7 +100,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Graf 30 dni"
+                android:text="@string/screen_chart_30"
                 android:textColor="@color/dw_text"
                 android:textStyle="bold" />
             <DrinkWater.Android.DailyBarChartView
@@ -117,7 +117,7 @@
             android:layout_marginTop="14dp"
             android:background="@drawable/card_surface"
             android:padding="18dp"
-            android:text="Trend"
+            android:text="@string/screen_trend"
             android:textColor="@color/dw_text" />
 
         <TextView
@@ -127,7 +127,7 @@
             android:layout_marginTop="10dp"
             android:background="@drawable/card_surface"
             android:padding="18dp"
-            android:text="Rozdelenie dna"
+            android:text="@string/screen_day_parts"
             android:textColor="@color/dw_text" />
 
         <Button
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content" android:minHeight="48dp" android:paddingVertical="8dp"
             android:layout_marginTop="18dp"
             android:background="@drawable/btn_primary"
-            android:text="Späť do histórie"
+            android:text="@string/screen_back_history"
             android:textAllCaps="false"
             android:textColor="@color/dw_white" />
     </LinearLayout>

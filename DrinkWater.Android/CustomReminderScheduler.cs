@@ -19,7 +19,7 @@ public static class CustomReminderScheduler
         try { Refresh(context, preservePending); return true; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
-            global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo obnovit: " + ex.GetType().Name);
+            global::Android.Util.Log.Error("DrinkWater", "Could not restore custom reminders: " + ex.GetType().Name);
             return false;
         }
     }
@@ -43,7 +43,7 @@ public static class CustomReminderScheduler
                 due[reminder.Id] = pending;
         }
         if (!prefs.Edit()!.PutString("custom_reminder_signatures", JsonSerializer.Serialize(currentSignatures))!.Commit())
-            throw new IOException("Plan sa nepodarilo ulozit.");
+            throw new IOException("Could not save the schedule.");
         SaveAndSchedule(context, due);
         // Editing or disabling a reminder also removes its previous notification.
         var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
@@ -57,7 +57,7 @@ public static class CustomReminderScheduler
         var generation = Guid.NewGuid().ToString("N");
         if (!prefs.Edit()!.PutString(DueKey, JsonSerializer.Serialize(due))!
             .PutString("custom_reminder_generation", generation)!.Commit())
-            throw new IOException("Plan pripomienok sa nepodarilo ulozit.");
+            throw new IOException("Could not save the reminder schedule.");
         var alarms = (AlarmManager?)context.GetSystemService(Context.AlarmService);
         var pending = PendingIntent.GetBroadcast(context, 2000,
             new Intent(context, typeof(CustomReminderReceiver)).SetAction(Action).PutExtra("generation", generation),
@@ -103,11 +103,21 @@ public static class CustomReminderScheduler
     private static Dictionary<string, long> ReadDue(ISharedPreferences prefs) =>
         JsonSerializer.Deserialize<Dictionary<string, long>>(prefs.GetString(DueKey, "{}") ?? "{}") ?? [];
 
+    internal static void UpdateExistingChannel(Context context)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
+        var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
+        using var channel = manager?.GetNotificationChannel(Channel);
+        if (channel is null) return;
+        channel.Name = context.GetString(Resource.String.custom_title);
+        manager!.CreateNotificationChannel(channel);
+    }
+
     private static void Show(Context context, CustomReminder reminder)
     {
         var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
         if (OperatingSystem.IsAndroidVersionAtLeast(26))
-            manager?.CreateNotificationChannel(new NotificationChannel(Channel, "Moje pripomienky", NotificationImportance.Default));
+            manager?.CreateNotificationChannel(new NotificationChannel(Channel, context.GetString(Resource.String.custom_title), NotificationImportance.Default));
         var open = PendingIntent.GetActivity(context, 2000,
             new Intent(context, typeof(CustomRemindersActivity)).SetFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop),
             PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
@@ -115,7 +125,7 @@ public static class CustomReminderScheduler
         var builder = OperatingSystem.IsAndroidVersionAtLeast(26) ? new Notification.Builder(context, Channel) : new Notification.Builder(context);
 #pragma warning restore CA1422
         manager?.Notify(reminder.Id, 0, builder.SetContentTitle(reminder.Title)
-            .SetContentText(string.IsNullOrWhiteSpace(reminder.Note) ? "Tvoja nastavena pripomienka." : reminder.Note)
+            .SetContentText(string.IsNullOrWhiteSpace(reminder.Note) ? context.GetString(Resource.String.custom_notification_body) : reminder.Note)
             .SetStyle(new Notification.BigTextStyle().BigText(reminder.Note))
             .SetSmallIcon(Resource.Drawable.ic_water_notification).SetContentIntent(open).SetAutoCancel(true).Build());
     }
@@ -127,12 +137,12 @@ public sealed class CustomReminderReceiver : BroadcastReceiver
     public override async void OnReceive(Context? context, Intent? intent)
     {
         if (context is null || intent is null) return;
-        var app = context.ApplicationContext ?? context;
+        using var app = AppLanguage.Wrap(context.ApplicationContext ?? context);
         var pending = GoAsync();
         try { await AppWork.Run(() => CustomReminderScheduler.Receive(app, intent)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
-            global::Android.Util.Log.Error("DrinkWater", "Vlastne pripomienky sa nepodarilo spracovat: " + ex.GetType().Name);
+            global::Android.Util.Log.Error("DrinkWater", "Could not process custom reminders: " + ex.GetType().Name);
         }
         finally { pending?.Finish(); }
     }

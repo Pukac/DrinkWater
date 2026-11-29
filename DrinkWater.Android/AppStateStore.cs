@@ -97,15 +97,15 @@ public sealed class AppStateStore(IStatePreferences preferences)
         try
         {
             var json = preferences.GetString(StateKey);
-            if (string.IsNullOrWhiteSpace(json)) throw new InvalidDataException("Prazdne ulozisko.");
+            if (string.IsNullOrWhiteSpace(json)) throw new InvalidDataException(DomainText.Get("StorageEmpty"));
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
                 new[] { "LastTrackedDate", "ConsumedMl", "GoalMl", "RemindersPerDay", "StartTime", "EndTime", "History" }
                     .Any(key => !root.TryGetProperty(key, out _)))
-                throw new InvalidDataException("V ulozisku chybaju povinne udaje.");
+                throw new InvalidDataException(DomainText.Get("StorageMissing"));
             var state = root.Deserialize<AppState>()
-                ?? throw new InvalidDataException("Neplatne ulozisko.");
+                ?? throw new InvalidDataException(DomainText.Get("StorageInvalid"));
             Validate(state);
             // Derived text is migrated in memory; a read never writes defaults or recalculates a plan.
             state.DiscardOutdatedRecommendation();
@@ -113,7 +113,7 @@ public sealed class AppStateStore(IStatePreferences preferences)
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("Ulozene udaje sa nepodarilo precitat.", ex);
+            throw new InvalidDataException(DomainText.Get("StorageReadFailed"), ex);
         }
     }
 
@@ -142,7 +142,7 @@ public sealed class AppStateStore(IStatePreferences preferences)
             new[] { state.Name, state.BirthDate, state.Sex, state.Activity, state.Climate, state.SweatLevel,
                 state.BodySignal, state.Dosha, state.ElementProfile, state.RecommendationNotes,
                 state.RecommendationBreakdown, state.SafetyMessage, state.ActiveReminderSummary }.Any(s => s is null))
-            throw new InvalidDataException("Ulozene nastavenia nie su platne.");
+            throw new InvalidDataException(DomainText.Get("SettingsInvalid"));
 
         var dates = new HashSet<string>();
         foreach (var day in state.History)
@@ -153,7 +153,7 @@ public sealed class AppStateStore(IStatePreferences preferences)
                 day.Events.Any(e => e is null || e.AmountMl <= 0 || !CustomReminder.TryTime(e.Time, out _)) ||
                 day.Events.Sum(e => (long)e.AmountMl) > day.ConsumedMl ||
                 (day.Date == state.LastTrackedDate && day.ConsumedMl != state.ConsumedMl))
-                throw new InvalidDataException("Ulozena historia nie je platna.");
+                throw new InvalidDataException(DomainText.Get("HistoryInvalid"));
         }
     }
 }

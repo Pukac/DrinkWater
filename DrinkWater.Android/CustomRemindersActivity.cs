@@ -8,11 +8,11 @@ using System.Text.Json;
 
 namespace DrinkWater.Android;
 
-[Activity(Label = "Moje pripomienky", Exported = false, Theme = "@style/MainTheme")]
-public sealed class CustomRemindersActivity : Activity
+[Activity(Label = "@string/custom_title", Exported = false, Theme = "@style/MainTheme")]
+public sealed class CustomRemindersActivity : LocalizedActivity
 {
     private static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-    private static readonly string[] DayNames = ["Po", "Ut", "St", "Stv", "Pi", "So", "Ne"];
+    private static string DayName(DayOfWeek day) => AppLanguage.SelectedCulture.DateTimeFormat.GetAbbreviatedDayName(day);
     private LinearLayout _list = null!;
     private Func<Bundle>? _captureDraft;
 
@@ -60,7 +60,7 @@ public sealed class CustomRemindersActivity : Activity
         try { action(); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or Java.Lang.Exception)
         {
-            Toast.MakeText(this, ex is InvalidDataException ? ex.Message : "Operacia sa nepodarila. Skus ju zopakovat.", ToastLength.Long)?.Show();
+            Toast.MakeText(this, ex is InvalidDataException ? ex.Message : GetString(Resource.String.custom_operation_failed), ToastLength.Long)?.Show();
         }
     }
 
@@ -85,47 +85,47 @@ public sealed class CustomRemindersActivity : Activity
         catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
         {
             if (!IsFinishing && !IsDestroyed)
-                Toast.MakeText(this, ex is InvalidDataException ? ex.Message : "Operacia sa nepodarila. Skus ju zopakovat.", ToastLength.Long)?.Show();
+                Toast.MakeText(this, ex is InvalidDataException ? ex.Message : GetString(Resource.String.custom_operation_failed), ToastLength.Long)?.Show();
         }
     }
 
     private void Render(List<CustomReminder> reminders)
     {
         _list.RemoveAllViews();
-        _list.AddView(new TextView(this) { Text = "Moje pripomienky", TextSize = 26 });
-        _list.AddView(new TextView(this) { Text = "Vlastne upozornenia funguju nezavisle od pitneho rezimu. Android ich moze oneskorit; nejde o presny budik.\n" });
+        _list.AddView(new TextView(this) { Text = GetString(Resource.String.custom_title), TextSize = 26 });
+        _list.AddView(new TextView(this) { Text = GetString(Resource.String.custom_intro) });
         if (!ReminderScheduler.CanNotify(this))
         {
-            _list.AddView(new TextView(this) { Text = "Upozornenia su v telefone zablokovane." });
-            Button(_list, "Povolit upozornenia", EnableNotifications);
+            _list.AddView(new TextView(this) { Text = GetString(Resource.String.custom_blocked) });
+            Button(_list, GetString(Resource.String.custom_enable), EnableNotifications);
         }
-        Button(_list, "Pridat pripomienku", () => Edit(new CustomReminder { Days = Week.ToList(), Times = ["08:00"] }));
-        if (reminders.Count == 0) _list.AddView(new TextView(this) { Text = "Zatial nemas ziadne vlastne pripomienky." });
+        Button(_list, GetString(Resource.String.custom_add), () => Edit(new CustomReminder { Days = Week.ToList(), Times = ["08:00"] }));
+        if (reminders.Count == 0) _list.AddView(new TextView(this) { Text = GetString(Resource.String.custom_empty) });
         foreach (var reminder in reminders)
         {
             var next = CustomReminderPlan.Next(reminder, DateTimeOffset.Now);
             var enabled = new CheckBox(this) { Text = reminder.Title, Checked = reminder.Enabled };
             _list.AddView(enabled);
             _list.AddView(new TextView(this) { Text = string.Join(", ", reminder.Times) + " | " +
-                string.Join(", ", Week.Select((day, index) => reminder.Days.Contains(day) ? DayNames[index] : null).Where(d => d is not null)) +
+                string.Join(", ", Week.Where(reminder.Days.Contains).Select(DayName)) +
                 (string.IsNullOrWhiteSpace(reminder.Note) ? "" : "\n" + reminder.Note) +
-                (next.HasValue ? $"\nDalsi termin: {next:dd.MM HH:mm}" : "\nVypnuta") });
+                "\n" + (next.HasValue ? FormatText(Resource.String.custom_next, next.Value) : GetString(Resource.String.custom_off)) });
             enabled.CheckedChange += async (_, args) => await UpdateAsync(current =>
             {
                 var found = current.FirstOrDefault(r => r.Id == reminder.Id);
                 if (found is not null) found.Enabled = args.IsChecked;
                 return current;
             });
-            Button(_list, "Upravit: " + reminder.Title, () => Edit(reminder));
-            Button(_list, "Odstranit: " + reminder.Title, () => new AlertDialog.Builder(this).SetTitle("Odstranit pripomienku?")!
-                .SetMessage(reminder.Title)!.SetNegativeButton("Zrusit", (_, _) => { })!
-                .SetPositiveButton("Odstranit", async (_, _) => await UpdateAsync(current =>
+            Button(_list, FormatText(Resource.String.custom_edit, reminder.Title), () => Edit(reminder));
+            Button(_list, FormatText(Resource.String.custom_delete, reminder.Title), () => new AlertDialog.Builder(this).SetTitle(GetString(Resource.String.custom_confirm_delete))!
+                .SetMessage(reminder.Title)!.SetNegativeButton(GetString(Resource.String.action_cancel), (_, _) => { })!
+                .SetPositiveButton(GetString(Resource.String.action_delete), async (_, _) => await UpdateAsync(current =>
                 {
                     current.RemoveAll(r => r.Id == reminder.Id);
                     return current;
                 }, reminder.Id))!.Show());
         }
-        Button(_list, "Spat", Finish);
+        Button(_list, GetString(Resource.String.action_back), Finish);
     }
 
     private Task UpdateAsync(Func<List<CustomReminder>, List<CustomReminder>> edit, string? removedId = null)
@@ -146,24 +146,24 @@ public sealed class CustomRemindersActivity : Activity
         var form = new LinearLayout(this) { Orientation = Orientation.Vertical };
         var padding = (int)(16 * Resources!.DisplayMetrics!.Density);
         form.SetPadding(padding, padding, padding, padding);
-        var title = new EditText(this) { Hint = "Nazov (napr. Vitamin D)", Text = reminder.Title };
-        var note = new EditText(this) { Hint = "Poznamka (nepovinna)", Text = reminder.Note };
-        var times = new EditText(this) { Hint = "Casy: 08:00, 20:00", Text = draftTimes ?? string.Join(", ", reminder.Times) };
+        var title = new EditText(this) { Hint = GetString(Resource.String.custom_title_hint), Text = reminder.Title };
+        var note = new EditText(this) { Hint = GetString(Resource.String.custom_note), Text = reminder.Note };
+        var times = new EditText(this) { Hint = GetString(Resource.String.custom_times_hint), Text = draftTimes ?? string.Join(", ", reminder.Times) };
         title.SetFilters([new global::Android.Text.InputFilterLengthFilter(100)]);
         note.SetFilters([new global::Android.Text.InputFilterLengthFilter(500)]);
         times.SetFilters([new global::Android.Text.InputFilterLengthFilter(200)]);
-        AddLabelledField(form, title, "Nazov pripomienky");
-        AddLabelledField(form, note, "Poznamka (nepovinna)");
-        AddLabelledField(form, times, "Casy HH:mm oddelene ciarkou (najviac 16)");
-        var days = Week.Select((day, index) => new CheckBox(this) { Text = DayNames[index], Checked = reminder.Days.Contains(day) }).ToArray();
+        AddLabelledField(form, title, GetString(Resource.String.custom_title_label));
+        AddLabelledField(form, note, GetString(Resource.String.custom_note));
+        AddLabelledField(form, times, GetString(Resource.String.custom_times_label));
+        var days = Week.Select(day => new CheckBox(this) { Text = DayName(day), Checked = reminder.Days.Contains(day) }).ToArray();
         foreach (var day in days) form.AddView(day);
         var error = new TextView(this) { AccessibilityLiveRegion = AccessibilityLiveRegion.Polite };
         form.AddView(error);
         var scroll = new ScrollView(this);
         scroll.AddView(form);
-        var dialog = new AlertDialog.Builder(this).SetTitle("Pripomienka")!.SetView(scroll)!
-            .SetNegativeButton("Zrusit", (_, _) => { })!.Create()!;
-        var save = new Button(this) { Text = "Ulozit" };
+        var dialog = new AlertDialog.Builder(this).SetTitle(GetString(Resource.String.custom_single))!.SetView(scroll)!
+            .SetNegativeButton(GetString(Resource.String.action_cancel), (_, _) => { })!.Create()!;
+        var save = new Button(this) { Text = GetString(Resource.String.action_save) };
         form.AddView(save);
         save.Click += async (_, _) =>
         {
@@ -196,7 +196,7 @@ public sealed class CustomRemindersActivity : Activity
             {
                 if (!IsFinishing && !IsDestroyed)
                 {
-                    error.Text = ex is InvalidDataException ? ex.Message : "Pripomienku sa nepodarilo ulozit.";
+                    error.Text = ex is InvalidDataException ? ex.Message : GetString(Resource.String.custom_save_failed);
                     save.Enabled = true;
                 }
             }

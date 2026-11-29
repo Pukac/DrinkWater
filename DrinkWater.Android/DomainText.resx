@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ReminderInvalid" xml:space="preserve"><value>Enter a title, valid times in HH:mm format and at least one day. Each time must be unique.</value></data>
+  <data name="ReminderListInvalid" xml:space="preserve"><value>Invalid reminder list. You can save up to 100 reminders.</value></data>
+  <data name="ReminderReadFailed" xml:space="preserve"><value>Could not load your reminders.</value></data>
+  <data name="ReminderWriteFailed" xml:space="preserve"><value>Could not save your reminders.</value></data>
+  <data name="StorageEmpty" xml:space="preserve"><value>The saved data is empty.</value></data>
+  <data name="StorageMissing" xml:space="preserve"><value>Required data is missing from storage.</value></data>
+  <data name="StorageInvalid" xml:space="preserve"><value>Invalid saved data.</value></data>
+  <data name="StorageReadFailed" xml:space="preserve"><value>Could not read the saved data.</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>The saved settings are invalid.</value></data>
+  <data name="HistoryInvalid" xml:space="preserve"><value>The saved history is invalid.</value></data>
+  <data name="StorageType" xml:space="preserve"><value>A saved value has an unexpected type.</value></data>
+  <data name="StorageUnavailable" xml:space="preserve"><value>Storage is unavailable.</value></data>
+  <data name="StorageWriteFailed" xml:space="preserve"><value>Could not save the data.</value></data>
+  <data name="BackupInvalid" xml:space="preserve"><value>Invalid backup.</value></data>
+  <data name="BackupDayInvalid" xml:space="preserve"><value>The backup contains an invalid day.</value></data>
+  <data name="BackupEntriesInvalid" xml:space="preserve"><value>The backup contains invalid drink entries.</value></data>
+  <data name="BackupTooLarge" xml:space="preserve"><value>Backup exceeds the 4 MiB limit.</value></data>
+  <data name="BackupVersionInvalid" xml:space="preserve"><value>The backup is missing required fields or has an unsupported version.</value></data>
+  <data name="BackupEmpty" xml:space="preserve"><value>Empty backup.</value></data>
+  <data name="BackupExportTooLarge" xml:space="preserve"><value>Backup exceeds the 4 MiB limit. You can still export your history as CSV.</value></data>
+  <data name="ManualRange" xml:space="preserve"><value>Enter a goal of 500–5000 ml and 1–16 reminders.</value></data>
+  <data name="ManualTime" xml:space="preserve"><value>Enter times in HH:mm format (00:00–23:59). The end must be later on the same day.</value></data>
+  <data name="RestrictedProfile" xml:space="preserve"><value>No element profile was created for this estimate.</value></data>
+  <data name="RestrictedNotes" xml:space="preserve"><value>No automatic estimate was applied. Your saved goal and schedule were kept.</value></data>
+  <data name="RestrictedBreakdown" xml:space="preserve"><value>Your saved goal is {0} ml. This is not a new calculation or confirmation that this goal is suitable.</value></data>
+  <data name="RestrictedSafety" xml:space="preserve"><value>You selected a fluid restriction or a kidney or heart condition. The app does not set a goal in these cases. Use the manual goal agreed with your doctor. Your current goal may be the default or an earlier estimate.</value></data>
+  <data name="BaseWeight" xml:space="preserve"><value>Weight-based starting amount: {0} ml</value></data>
+  <data name="AgeFactor" xml:space="preserve"><value>+{0} ml for age 55 or over (model rule)</value></data>
+  <data name="ActivityFactor" xml:space="preserve"><value>+{0} ml for everyday activity</value></data>
+  <data name="WorkoutFactor" xml:space="preserve"><value>+{0} ml for exercise ({1} min)</value></data>
+  <data name="SweatFactor" xml:space="preserve"><value>+{0} ml for sweating</value></data>
+  <data name="ClimateFactor" xml:space="preserve"><value>{0:+0;-0;0} ml for climate and temperature</value></data>
+  <data name="CoffeeFactor" xml:space="preserve"><value>+{0} ml for coffee (servings: {1})</value></data>
+  <data name="AlcoholFactor" xml:space="preserve"><value>+{0} ml for alcohol (servings: {1})</value></data>
+  <data name="PregnancyFactor" xml:space="preserve"><value>+300 ml for pregnancy or breastfeeding</value></data>
+  <data name="PregnancyAdvice" xml:space="preserve"><value>During pregnancy or breastfeeding, discuss this estimate with your doctor.</value></data>
+  <data name="BodyFactor" xml:space="preserve"><value>+100 ml for higher body load</value></data>
+  <data name="ChildAdvice" xml:space="preserve"><value>This model provides only a rough estimate for anyone under 18. It does not provide paediatric advice.</value></data>
+  <data name="EstimateLine" xml:space="preserve"><value>Estimated daily goal: {0} ml. Suggested number of drinks: {1}.</value></data>
+  <data name="NamedEstimateLine" xml:space="preserve"><value>{0} — estimated daily goal: {1} ml. Suggested number of drinks: {2}.</value></data>
+  <data name="ModelLimits" xml:space="preserve"><value>This estimate follows the app’s own rules. Its coefficients have not been clinically validated and do not determine your fluid needs.</value></data>
+  <data name="Wellness" xml:space="preserve"><value>Wellness profile: {0}. Usual feeling: {1}. The element percentages are illustrative. They do not measure health or affect your goal.</value></data>
+  <data name="Mixed" xml:space="preserve"><value>mixed</value></data>
+  <data name="Vata" xml:space="preserve"><value>Vata</value></data>
+  <data name="Pitta" xml:space="preserve"><value>Pitta</value></data>
+  <data name="Kapha" xml:space="preserve"><value>Kapha</value></data>
+  <data name="Dry" xml:space="preserve"><value>dry and energetic</value></data>
+  <data name="Balanced" xml:space="preserve"><value>balanced</value></data>
+  <data name="Heated" xml:space="preserve"><value>warm</value></data>
+  <data name="Heavy" xml:space="preserve"><value>heavy and calm</value></data>
+  <data name="NoRestrictions" xml:space="preserve"><value>No health restrictions were selected. This does not confirm that the estimated goal is suitable for you.</value></data>
+  <data name="Elements" xml:space="preserve"><value>Air {0}% · Fire {1}% · Water {2}% · Earth {3}% · Space {4}%</value></data>
+  <data name="OutdatedNotes" xml:space="preserve"><value>Text from an older estimate was removed. Your saved goal, schedule and history were kept. No new estimate was calculated.</value></data>
+  <data name="OutdatedSafety" xml:space="preserve"><value>Your saved goal is not a new recommendation or confirmation of suitability. If you have a health restriction, use a manual goal agreed with your doctor.</value></data>
+  <data name="GoalMet" xml:space="preserve"><value>You reached today’s goal. No more reminders are needed today.</value></data>
+  <data name="AdaptiveSummary" xml:space="preserve"><value>{0} ml left. Reminders planned: {1}. Extra attention goes to {2}.</value></data>
+  <data name="Collecting" xml:space="preserve"><value>Log drinks with a time on at least three days to compare parts of the day. A missing entry does not mean you did not drink.</value></data>
+  <data name="Morning" xml:space="preserve"><value>08:00–11:00</value></data>
+  <data name="Midday" xml:space="preserve"><value>11:00–17:00</value></data>
+  <data name="Evening" xml:space="preserve"><value>17:00–21:00</value></data>
+  <data name="LowConsistency" xml:space="preserve"><value>You logged the least between {0}. Check for missing entries and review your reminders. A missed entry does not mean you did not drink.</value></data>
+  <data name="DownwardTrend" xml:space="preserve"><value>Your logged volume is falling. You logged the least between {0}. Entries do not measure your actual hydration.</value></data>
+  <data name="LowMorning" xml:space="preserve"><value>You logged less in the morning than later in the day. Check for missing drinks. The app can only see what you log.</value></data>
+  <data name="StableTrend" xml:space="preserve"><value>Your logged volumes are relatively stable. You logged the least between {0}. This comparison does not assess your health.</value></data>
+  <data name="FirstDrink" xml:space="preserve"><value>About {0} ml left to reach today’s goal. Start with about {1} ml.</value></data>
+  <data name="LastDrink" xml:space="preserve"><value>Last reminder for {0}. Have about {1} ml.</value></data>
+  <data name="OtherDrink" xml:space="preserve"><value>You tend to log less between {0}. Try about {1} ml now.</value></data>
+</root>

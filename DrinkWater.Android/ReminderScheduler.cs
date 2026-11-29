@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using System.Globalization;
 
 namespace DrinkWater.Android;
 
@@ -33,13 +34,8 @@ public static class ReminderScheduler
         var previousReminderUtc = state.NextReminderUtc;
         state.ActiveReminderSchedule = [];
         state.NextReminderUtc = 0;
-        if (!state.RemindersEnabled || !canNotify)
-        {
-            state.ActiveReminderSummary = state.RemindersEnabled
-                ? "Povol upozornenia v nastaveniach telefonu."
-                : "Pripomienky su vypnute.";
-            return;
-        }
+        state.ActiveReminderSummary = string.Empty; // Older versions persisted a display string here.
+        if (!state.RemindersEnabled || !canNotify) return;
         var now = instant.LocalDateTime;
         if (state.EveningReminder)
         {
@@ -47,28 +43,29 @@ public static class ReminderScheduler
                 ? DateTimeOffset.FromUnixTimeMilliseconds(previousReminderUtc).LocalDateTime : null;
             var nextEvening = EveningReminderPlan.Next(now, state.EveningReminderTime,
                 state.ConsumedMl >= state.GoalMl, state.LastEveningReminderDate, pending);
-            if (nextEvening is null)
-            {
-                state.ActiveReminderSummary = "Nastav cas vecerneho upozornenia vo formate HH:mm.";
-                return;
-            }
+            if (nextEvening is null) return;
             var evening = nextEvening.Value;
             state.NextReminderUtc = new DateTimeOffset(evening).ToUnixTimeMilliseconds();
-            state.ActiveReminderSchedule = [evening.ToString("HH:mm")];
-            state.ActiveReminderSummary = $"Vecerna kontrola {evening:dd.MM HH:mm}. Pri splnenom cieli sa nezobrazi. Android moze cas posunut.";
+            state.ActiveReminderSchedule = [evening.ToString("HH:mm", CultureInfo.InvariantCulture)];
             return;
         }
         var next = DaytimeReminderPlan.Next(instant, state.StartTime, state.EndTime,
             state.RemindersPerDay, state.ConsumedMl >= state.GoalMl, previousReminderUtc, preservePending);
-        if (!next.HasValue)
-        {
-            state.ActiveReminderSummary = "Nastav koniec rezimu neskor ako zaciatok v rovnakom dni.";
-            return;
-        }
+        if (!next.HasValue) return;
         var localNext = next.Value.LocalDateTime;
         state.NextReminderUtc = next.Value.ToUnixTimeMilliseconds();
-        state.ActiveReminderSchedule = [localNext.ToString("HH:mm")];
-        state.ActiveReminderSummary = $"Dalsia kontrola {localNext:dd.MM HH:mm}. Po zapise vody sa odlozi; po splneni ciela az na dalsi den. Android moze cas posunut.";
+        state.ActiveReminderSchedule = [localNext.ToString("HH:mm", CultureInfo.InvariantCulture)];
+    }
+
+    internal static string GetSummary(Context context, AppState state)
+    {
+        if (!state.RemindersEnabled) return context.GetString(Resource.String.reminder_disabled);
+        if (!CanNotify(context)) return context.GetString(Resource.String.reminder_allow_notifications);
+        if (state.NextReminderUtc <= 0)
+            return context.GetString(state.EveningReminder ? Resource.String.reminder_set_evening : Resource.String.reminder_set_day);
+        var next = DateTimeOffset.FromUnixTimeMilliseconds(state.NextReminderUtc).LocalDateTime;
+        var resource = state.EveningReminder ? Resource.String.reminder_evening_summary : Resource.String.reminder_day_summary;
+        return string.Format(AppLanguage.SelectedCulture, context.GetString(resource), next);
     }
 
     internal static bool TryApply(Context context, AppState state)
@@ -101,7 +98,7 @@ public static class ReminderScheduler
         }
         catch (Exception ex) when (ex is Java.Lang.Exception or InvalidOperationException)
         {
-            global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo pouzit: " + ex.GetType().Name);
+            global::Android.Util.Log.Error("DrinkWater", "Could not apply the water reminder schedule: " + ex.GetType().Name);
             return false;
         }
     }
@@ -124,7 +121,7 @@ public class RestoreRemindersReceiver : BroadcastReceiver
                 try { ReminderScheduler.Update(app, preservePending: preservePending, preserveEveningPending: preservePending); }
                 catch (Exception ex) when (StorageRecovery.IsStorageError(ex))
                 {
-                    global::Android.Util.Log.Error("DrinkWater", "Vodny plan sa nepodarilo obnovit: " + ex.GetType().Name);
+                    global::Android.Util.Log.Error("DrinkWater", "Could not restore the water reminder schedule: " + ex.GetType().Name);
                 }
                 CustomReminderScheduler.TryRefresh(app, preservePending: false);
             });

@@ -96,13 +96,19 @@ including questionnaire data, and is not accepted by the portable backup importe
 It is unencrypted and can require manual salvage. No multi-process writer is
 configured, and no transaction spans preferences, AlarmManager and file providers.
 
-Recommendation presentation has its own version in `AppState`. After successful
-state validation, reads discard unsupported derived recommendation caches before
-they can reach the UI. Cached numbers, element text and safety/explanation messages
-are removed together; no goal, profile, history or scheduling field is recalculated.
-This migration is in memory until the next normal serialized update. Recovery
-export still preserves the original strings. A deliberate recommendation calculation
-marks its new text as current, so subsequent reads retain it.
+The native app stores its English/Slovak preference separately from the hydration
+state and portable backup. Activities and notification receivers use a localized
+Android context. The shared .NET model formats its explanations using the same
+culture. The PWA stores its selection under `drinkwater-ritual-language` and
+caches both manifests for offline use.
+
+Recommendation presentation has its own version in `AppState`. Version 2 renders
+the saved estimate using the submitted answers, original age rule and stored
+result numbers. Version 1 stored the age rule in its Slovak breakdown and safety
+text. The reader recognizes that format so a manual plan edit or a subsequent
+birthday cannot change the earlier estimate when its language changes. Unsupported
+versions still discard the derived cache. Migration happens in memory until the
+next normal state update. Recovery export preserves the original strings.
 When changing persisted recommendation wording/policy again, bump
 `CurrentRecommendationTextVersion`; it is separate from the portable backup version.
 
